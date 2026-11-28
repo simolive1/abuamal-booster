@@ -9,20 +9,37 @@ const PORT = process.env.PORT || 5000;
 const ADMIN_PIN = process.env.ADMIN_PIN || "AbuAmalAdmin2026";
 
 // Directories
+const isVercel = process.env.VERCEL === '1';
 const DATA_DIR = path.join(__dirname, 'data');
 const USERS_FILE = path.join(DATA_DIR, 'users.json');
 const BANNED_HWIDS_FILE = path.join(DATA_DIR, 'banned_hwids.json');
 
+const TMP_DATA_DIR = path.join('/tmp', 'data');
+const TMP_USERS_FILE = path.join(TMP_DATA_DIR, 'users.json');
+const TMP_BANNED_FILE = path.join(TMP_DATA_DIR, 'banned_hwids.json');
+
+if (isVercel) {
+    try { if (!fs.existsSync(TMP_DATA_DIR)) fs.mkdirSync(TMP_DATA_DIR, { recursive: true }); } catch {}
+}
+
 function loadBannedHwids() {
     try {
-        if (!fs.existsSync(BANNED_HWIDS_FILE)) return [];
-        let raw = fs.readFileSync(BANNED_HWIDS_FILE, 'utf8').replace(/^\uFEFF/, '').trim();
+        let filePath = BANNED_HWIDS_FILE;
+        if (isVercel && fs.existsSync(TMP_BANNED_FILE)) filePath = TMP_BANNED_FILE;
+        if (!fs.existsSync(filePath)) return [];
+        let raw = fs.readFileSync(filePath, 'utf8').replace(/^\uFEFF/, '').trim();
         return raw ? JSON.parse(raw) : [];
     } catch { return []; }
 }
 
 function saveBannedHwids(list) {
-    fs.writeFileSync(BANNED_HWIDS_FILE, JSON.stringify(list, null, 2), 'utf8');
+    try {
+        fs.writeFileSync(BANNED_HWIDS_FILE, JSON.stringify(list, null, 2), 'utf8');
+    } catch {
+        if (isVercel) {
+            try { fs.writeFileSync(TMP_BANNED_FILE, JSON.stringify(list, null, 2), 'utf8'); } catch {}
+        }
+    }
 }
 
 function isHwidBlacklisted(hwid) {
@@ -32,8 +49,12 @@ function isHwidBlacklisted(hwid) {
 }
 const PUBLIC_DIR = path.join(__dirname, 'public');
 
-if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
-if (!fs.existsSync(PUBLIC_DIR)) fs.mkdirSync(PUBLIC_DIR, { recursive: true });
+try {
+    if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
+} catch {}
+try {
+    if (!fs.existsSync(PUBLIC_DIR)) fs.mkdirSync(PUBLIC_DIR, { recursive: true });
+} catch {}
 
 // Middleware
 app.use(cors());
@@ -44,19 +65,26 @@ app.use(express.static(PUBLIC_DIR));
 // Helper: Database operations
 function loadUsers() {
     try {
-        if (!fs.existsSync(USERS_FILE)) return [];
-        let raw = fs.readFileSync(USERS_FILE, 'utf8').replace(/^\uFEFF/, '').trim();
+        let filePath = USERS_FILE;
+        if (isVercel && fs.existsSync(TMP_USERS_FILE)) filePath = TMP_USERS_FILE;
+        if (!fs.existsSync(filePath)) return [];
+        let raw = fs.readFileSync(filePath, 'utf8').replace(/^\uFEFF/, '').trim();
         if (!raw) return [];
         const parsed = JSON.parse(raw);
         return Array.isArray(parsed) ? parsed : [parsed];
     } catch (e) {
-        console.error("loadUsers error:", e);
         return [];
     }
 }
 
 function saveUsers(users) {
-    fs.writeFileSync(USERS_FILE, JSON.stringify(users, null, 2), 'utf8');
+    try {
+        fs.writeFileSync(USERS_FILE, JSON.stringify(users, null, 2), 'utf8');
+    } catch {
+        if (isVercel) {
+            try { fs.writeFileSync(TMP_USERS_FILE, JSON.stringify(users, null, 2), 'utf8'); } catch {}
+        }
+    }
 }
 
 function hashPassword(password) {
@@ -689,12 +717,17 @@ app.post('/api/admin/unban-hwid', (req, res) => {
     res.json({ success: true, message: `تم فك الحظر عن الجهاز ${targetHwid} بنجاح!` });
 });
 
-// Start Server
-app.listen(PORT, () => {
-    console.log(`=====================================================`);
-    console.log(`🚀 Abu Amal Performance Web Server running on port ${PORT}`);
-    console.log(`🌐 Register Page: http://localhost:${PORT}/register`);
-    console.log(`🛡️ Admin Portal: http://localhost:${PORT}/admin`);
-    console.log(`🔑 Master Admin PIN: ${ADMIN_PIN}`);
-    console.log(`=====================================================`);
-});
+// Start Server (Local or Container)
+if (process.env.VERCEL !== '1' && process.env.NODE_ENV !== 'production_vercel') {
+    app.listen(PORT, () => {
+        console.log(`=====================================================`);
+        console.log(`🚀 Abu Amal Performance Web Server running on port ${PORT}`);
+        console.log(`🌐 Register Page: http://localhost:${PORT}/register`);
+        console.log(`🛡️ Admin Portal: http://localhost:${PORT}/admin`);
+        console.log(`🔑 Master Admin PIN: ${ADMIN_PIN}`);
+        console.log(`=====================================================`);
+    });
+}
+
+// Export for Vercel Serverless
+module.exports = app;
