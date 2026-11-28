@@ -1,0 +1,301 @@
+﻿<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>إنشاء حساب وتفعيل 3 أيام مجاناً | أبو أمل بوستر</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body {
+            background: #090A0F;
+            color: #E2E8F0;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            background-image: 
+                radial-gradient(circle at 15% 20%, rgba(230, 25, 53, 0.08) 0%, transparent 40%),
+                radial-gradient(circle at 85% 80%, rgba(0, 230, 118, 0.05) 0%, transparent 40%);
+        }
+        .container {
+            width: 100%;
+            max-width: 520px;
+            background: #111218;
+            border: 1.5px solid #232330;
+            border-radius: 20px;
+            padding: 38px 32px;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.6), 0 0 30px rgba(230, 25, 53, 0.15);
+            position: relative;
+        }
+        .header { text-align: center; margin-bottom: 26px; }
+        .logo-badge {
+            display: inline-block;
+            background: #1C1115;
+            border: 1px solid #E61935;
+            color: #FF1E40;
+            padding: 4px 14px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 800;
+            margin-bottom: 12px;
+            letter-spacing: 1px;
+        }
+        h1 { font-size: 24px; font-weight: 900; color: #FFFFFF; margin-bottom: 6px; }
+        .subtitle { font-size: 13px; color: #94A3B8; font-weight: 500; }
+        .form-group { margin-bottom: 18px; text-align: right; }
+        label { display: block; font-size: 12.5px; font-weight: bold; color: #CBD5E1; margin-bottom: 7px; }
+        .input-wrap {
+            background: #0A0A0E;
+            border: 1px solid #282838;
+            border-radius: 10px;
+            padding: 10px 14px;
+            display: flex;
+            align-items: center;
+            transition: all 0.25s ease;
+        }
+        .input-wrap:focus-within {
+            border-color: #E61935;
+            box-shadow: 0 0 12px rgba(230, 25, 53, 0.3);
+        }
+        input {
+            width: 100%;
+            background: transparent;
+            border: none;
+            outline: none;
+            color: #FFFFFF;
+            font-size: 14px;
+            font-weight: 600;
+        }
+        input::placeholder { color: #525266; font-size: 13px; }
+        .hwid-input { color: #38BDF8 !important; font-family: Consolas, monospace !important; letter-spacing: 0.5px; }
+        .hwid-note { font-size: 11px; color: #64748B; margin-top: 5px; line-height: 1.4; }
+        .trial-banner {
+            background: rgba(0, 230, 118, 0.08);
+            border: 1px solid rgba(0, 230, 118, 0.3);
+            border-radius: 10px;
+            padding: 12px 14px;
+            margin-bottom: 22px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .trial-banner .icon { font-size: 24px; }
+        .trial-banner .text { font-size: 12.5px; color: #E2E8F0; line-height: 1.4; }
+        .trial-banner .text b { color: #00E676; }
+        .btn-submit {
+            width: 100%;
+            background: linear-gradient(135deg, #E61935 0%, #B3001E 100%);
+            color: #FFFFFF;
+            border: none;
+            padding: 14px;
+            border-radius: 10px;
+            font-size: 15px;
+            font-weight: 900;
+            cursor: pointer;
+            box-shadow: 0 8px 24px rgba(230, 25, 53, 0.35);
+            transition: all 0.2s ease;
+            margin-top: 10px;
+        }
+        .btn-submit:hover { transform: translateY(-2px); box-shadow: 0 12px 30px rgba(230, 25, 53, 0.5); }
+        .btn-submit:active { transform: translateY(0); }
+        .alert {
+            display: none;
+            padding: 12px 15px;
+            border-radius: 10px;
+            font-size: 13px;
+            font-weight: 600;
+            margin-bottom: 18px;
+            line-height: 1.5;
+        }
+        .alert-error { background: #2A1215; border: 1px solid #FF5252; color: #FF8A80; }
+        .alert-success { background: #0E291B; border: 1px solid #00E676; color: #B9F6CA; }
+        .success-box {
+            display: none;
+            text-align: center;
+            padding: 20px 10px;
+        }
+        .verify-btn {
+            display: inline-block;
+            background: #00E676;
+            color: #05160E;
+            text-decoration: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            font-weight: bold;
+            font-size: 14px;
+            margin-top: 15px;
+            box-shadow: 0 0 20px rgba(0, 230, 118, 0.4);
+        }
+        .footer { text-align: center; margin-top: 22px; font-size: 11.5px; color: #64748B; }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <div class="header">
+            <div class="logo-badge">ABU AMAL PERFORMANCE V4</div>
+            <h1>بوابة التسجيل والتفعيل الفوري</h1>
+            <p class="subtitle">أنشئ حسابك الآن واحصل على 3 أيام تجربة مجانية فائقة للألعاب</p>
+        </div>
+
+        <div id="alertBox" class="alert"></div>
+
+        <div class="trial-banner">
+            <div class="icon">🎁</div>
+            <div class="text">
+                <b>عرض خاص وتجربة مجانية:</b><br>
+                كل جهاز حاسوب يحصل على <b>3 أيام كاملة (72 ساعة)</b> للاستمتاع بانسيابية الألعاب وتصفير اللاغ.
+            </div>
+        </div>
+
+        <form id="regForm" onsubmit="handleRegister(event)">
+            <div class="form-group">
+                <label>اسم المستخدم (Username):</label>
+                <div class="input-wrap">
+                    <input type="text" id="username" placeholder="مثال: PlayerPro" required autocomplete="off">
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>البريد الإلكتروني الرسمي (Gmail, Yahoo, Hotmail, Outlook):</label>
+                <div class="input-wrap">
+                    <input type="email" id="email" placeholder="مثال: name@gmail.com أو yahoo أو hotmail" required autocomplete="off">
+                </div>
+                <div class="hwid-note" style="color:#38BDF8;">
+                    * يُقبل فقط: Gmail أو Yahoo أو Hotmail أو Outlook (يتم حظر الإيميلات المؤقتة والوهمية تلقائياً).
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>كلمة السر (Password):</label>
+                <div class="input-wrap">
+                    <input type="password" id="password" placeholder="6 أحرف أو أرقام على الأقل" required minlength="6">
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>تأكيد كلمة السر (Confirm Password):</label>
+                <div class="input-wrap">
+                    <input type="password" id="confirmPassword" placeholder="أعد كتابة كلمة السر" required minlength="6">
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>معرف جهازك الفريد (Device HWID):</label>
+                <div class="input-wrap">
+                    <input type="text" id="hwid" class="hwid-input" placeholder="AA-XXXX-XXXX-XXXX-XXXX" required>
+                </div>
+                <div class="hwid-note">
+                    * يتم جلب هذا الكود تلقائياً من برنامج أبو أمل. يرتبط حسابك بهذا الجهاز حصرياً لمنع التحايل.
+                </div>
+            </div>
+
+            <button type="submit" id="btnSubmit" class="btn-submit">
+                🚀 إنشاء الحساب وتفعيل 3 أيام تجربة مجانية
+            </button>
+        </form>
+
+        <div id="successBox" class="success-box">
+            <div style="font-size: 45px; margin-bottom: 12px;">🎉</div>
+            <h2 style="color:#00E676; margin-bottom: 8px;">تم إنشاء الحساب بنجاح!</h2>
+            <p style="color:#CBD5E1; font-size:13.5px; line-height: 1.6; margin-bottom: 15px;">
+                اضغط على الزر أدناه لتفعيل حسابك والبدء فوراً بـ <b>3 أيام تجربة مجانية</b>:
+            </p>
+            <a id="btnDirectVerify" href="#" class="verify-btn">
+                ⚡ تفعيل الحساب وبدء الـ 3 أيام الآن!
+            </a>
+            <div style="margin-top: 20px; font-size: 12px; color: #94A3B8;">
+                بعد التفعيل، افتح برنامج <b>أبو أمل (AboAmalBooster.exe)</b> وسجل دخولك بالبريد وكلمة السر.
+            </div>
+        </div>
+
+        <div class="footer">
+            جميع الحقوق محفوظة © أبو أمل | Abu Amal Performance V4
+        </div>
+    </div>
+
+    <script>
+        // Auto-fill HWID from URL query string ?hwid=...
+        window.addEventListener('DOMContentLoaded', () => {
+            const params = new URLSearchParams(window.location.search);
+            const hwidParam = params.get('hwid');
+            if (hwidParam) {
+                const hwidInput = document.getElementById('hwid');
+                hwidInput.value = hwidParam.trim().toUpperCase();
+                hwidInput.style.borderColor = '#00E676';
+            }
+        });
+
+        async function handleRegister(e) {
+            e.preventDefault();
+            const alertBox = document.getElementById('alertBox');
+            const btnSubmit = document.getElementById('btnSubmit');
+
+            alertBox.style.display = 'none';
+
+            const username = document.getElementById('username').value.trim();
+            const email = document.getElementById('email').value.trim();
+            const password = document.getElementById('password').value;
+            const confirmPassword = document.getElementById('confirmPassword').value;
+            const hwid = document.getElementById('hwid').value.trim().toUpperCase();
+
+            if (password !== confirmPassword) {
+                showAlert("⚠️ كلمتا السر غير متطابقتين، يرجى التأكد وإعادة المحاولة.", true);
+                return;
+            }
+
+                        const allowedDomains = ['gmail.com', 'yahoo.com', 'yahoo.fr', 'yahoo.co.uk', 'ymail.com', 'hotmail.com', 'hotmail.fr', 'hotmail.co.uk', 'hotmail.es', 'outlook.com', 'outlook.fr', 'live.com', 'live.fr', 'msn.com', 'icloud.com'];
+            const emailParts = email.split('@');
+            const domain = emailParts.length === 2 ? emailParts[1].toLowerCase() : '';
+            if (!allowedDomains.includes(domain)) {
+                showAlert("⚠️ يُسمح فقط بالتسجيل عبر الإيميلات الرسمية (Gmail, Yahoo, Hotmail, Outlook) لمنع الإيميلات الوهمية المؤقتة.", true);
+                return;
+            }
+
+            if (!hwid.startsWith("AA-") && hwid.length < 10) {
+                showAlert("⚠️ معرف الجهاز HWID غير صحيح. يرجى نسخه من داخل برنامج أبو أمل.", true);
+                return;
+            }
+
+            btnSubmit.disabled = true;
+            btnSubmit.innerText = "جاري إنشاء الحساب وفحص الجهاز...";
+
+            try {
+                const res = await fetch('/api/register', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username, email, password, hwid })
+                });
+
+                const data = await res.json();
+
+                if (!res.ok) {
+                    showAlert(data.error || "حدث خطأ أثناء التسجيل.", true);
+                    btnSubmit.disabled = false;
+                    btnSubmit.innerText = "🚀 إنشاء الحساب وتفعيل 3 أيام تجربة مجانية";
+                    return;
+                }
+
+                // Show Success
+                document.getElementById('regForm').style.display = 'none';
+                document.getElementById('successBox').style.display = 'block';
+                document.getElementById('btnDirectVerify').href = data.verifyLink;
+
+            } catch (err) {
+                showAlert("تعذر الاتصال بالخادم. يرجى المحاولة لاحقاً.", true);
+                btnSubmit.disabled = false;
+                btnSubmit.innerText = "🚀 إنشاء الحساب وتفعيل 3 أيام تجربة مجانية";
+            }
+        }
+
+        function showAlert(msg, isError) {
+            const alertBox = document.getElementById('alertBox');
+            alertBox.innerText = msg;
+            alertBox.className = 'alert ' + (isError ? 'alert-error' : 'alert-success');
+            alertBox.style.display = 'block';
+            alertBox.scrollIntoView({ behavior: 'smooth' });
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>أبو أمل بوستر V4 | مسرّع أداء الألعاب الخارق وتصفير اللاغ</title>
+    <style>
+        :root {
+            --primary: #E61935;
+            --primary-hover: #FF1E40;
+            --accent: #00E676;
+            --accent-cyan: #38BDF8;
+            --bg-dark: #08090D;
+            --card-bg: #11121A;
+            --border: #202230;
+            --text-main: #FFFFFF;
+            --text-muted: #94A3B8;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            line-height: 1.6;
+            overflow-x: hidden;
+            background-image: 
+                radial-gradient(circle at 10% 15%, rgba(230, 25, 53, 0.12) 0%, transparent 45%),
+                radial-gradient(circle at 90% 70%, rgba(0, 230, 118, 0.08) 0%, transparent 45%);
+        }
+
+        /* Navbar */
+        .navbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 20px 8%;
+            border-bottom: 1px solid var(--border);
+            background: rgba(11, 12, 16, 0.85);
+            backdrop-filter: blur(12px);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+        .logo-area { display: flex; align-items: center; gap: 12px; }
+        .logo-box {
+            background: #1F1014;
+            border: 1px solid var(--primary);
+            color: var(--primary);
+            padding: 6px 12px;
+            border-radius: 8px;
+            font-weight: 900;
+            font-size: 13px;
+        }
+        .logo-title { font-size: 20px; font-weight: 900; letter-spacing: -0.5px; }
+        .logo-title span { color: var(--primary); }
+
+        .nav-links { display: flex; gap: 24px; align-items: center; }
+        .nav-links a { color: var(--text-muted); text-decoration: none; font-size: 14px; font-weight: 600; transition: color 0.2s; }
+        .nav-links a:hover { color: #fff; }
+        .btn-nav {
+            background: var(--primary);
+            color: #fff !important;
+            padding: 9px 20px;
+            border-radius: 8px;
+            font-weight: 700 !important;
+            transition: all 0.2s ease;
+        }
+        .btn-nav:hover { background: var(--primary-hover); transform: translateY(-2px); }
+
+        /* Hero */
+        .hero {
+            padding: 90px 8% 70px;
+            text-align: center;
+            max-width: 950px;
+            margin: 0 auto;
+        }
+        .hero-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(230, 25, 53, 0.12);
+            border: 1px solid var(--primary);
+            color: #FF5252;
+            padding: 6px 18px;
+            border-radius: 30px;
+            font-size: 13px;
+            font-weight: 800;
+            margin-bottom: 24px;
+        }
+        .hero h1 {
+            font-size: 46px;
+            font-weight: 900;
+            line-height: 1.25;
+            margin-bottom: 20px;
+            color: #fff;
+        }
+        .hero h1 span {
+            background: linear-gradient(135deg, #FF1744 0%, #FF5252 50%, #FF8A80 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .hero p {
+            font-size: 18px;
+            color: var(--text-muted);
+            margin-bottom: 35px;
+            line-height: 1.7;
+        }
+        .hero-buttons {
+            display: flex;
+            justify-content: center;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+        .btn-hero {
+            background: linear-gradient(135deg, #E61935 0%, #B3001E 100%);
+            color: #fff;
+            padding: 16px 36px;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 900;
+            text-decoration: none;
+            box-shadow: 0 10px 30px rgba(230, 25, 53, 0.4);
+            transition: all 0.2s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .btn-hero:hover { transform: translateY(-3px); box-shadow: 0 14px 40px rgba(230, 25, 53, 0.6); }
+
+        .btn-secondary {
+            background: #141620;
+            border: 1.5px solid var(--border);
+            color: #E2E8F0;
+            padding: 16px 30px;
+            border-radius: 10px;
+            font-size: 15px;
+            font-weight: 800;
+            text-decoration: none;
+            transition: all 0.2s ease;
+        }
+        .btn-secondary:hover { background: #1C1E2D; border-color: var(--accent-cyan); color: #fff; }
+
+        /* Stats Bar */
+        .stats-bar {
+            margin: 40px auto 70px;
+            background: rgba(17, 18, 26, 0.7);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 24px 8%;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            text-align: center;
+            max-width: 1050px;
+        }
+        .stat-item h3 { font-size: 32px; font-weight: 900; color: var(--accent); }
+        .stat-item p { font-size: 13.5px; color: var(--text-muted); font-weight: 600; margin-top: 4px; }
+
+        /* Features */
+        .section { padding: 60px 8%; max-width: 1200px; margin: 0 auto; }
+        .section-header { text-align: center; margin-bottom: 50px; }
+        .section-tag { color: var(--primary); font-size: 13px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; }
+        .section-title { font-size: 32px; font-weight: 900; margin-top: 8px; color: #fff; }
+
+        .features-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+            gap: 24px;
+        }
+        .feature-card {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 30px 24px;
+            transition: all 0.3s ease;
+            position: relative;
+        }
+        .feature-card:hover {
+            transform: translateY(-5px);
+            border-color: var(--primary);
+            box-shadow: 0 10px 30px rgba(230, 25, 53, 0.15);
+        }
+        .feature-icon {
+            font-size: 36px;
+            margin-bottom: 18px;
+            display: inline-block;
+        }
+        .feature-title { font-size: 18px; font-weight: 800; margin-bottom: 10px; color: #fff; }
+        .feature-desc { font-size: 13.5px; color: var(--text-muted); line-height: 1.6; }
+
+        /* Pricing Section */
+        .pricing-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 26px;
+            margin-top: 30px;
+        }
+        .pricing-card {
+            background: var(--card-bg);
+            border: 1.5px solid var(--border);
+            border-radius: 18px;
+            padding: 36px 28px;
+            text-align: center;
+            position: relative;
+            transition: all 0.3s ease;
+        }
+        .pricing-card.popular {
+            border-color: var(--primary);
+            box-shadow: 0 0 35px rgba(230, 25, 53, 0.2);
+            background: #141219;
+        }
+        .badge-pop {
+            position: absolute;
+            top: -12px;
+            right: 50%;
+            transform: translateX(50%);
+            background: var(--primary);
+            color: #fff;
+            padding: 4px 14px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 900;
+        }
+        .plan-name { font-size: 20px; font-weight: 900; margin-bottom: 12px; color: #fff; }
+        .plan-price { font-size: 38px; font-weight: 900; color: #fff; margin-bottom: 18px; }
+        .plan-price span { font-size: 14px; color: var(--text-muted); font-weight: normal; }
+        .plan-features { list-style: none; text-align: right; margin: 24px 0; font-size: 13.5px; }
+        .plan-features li { padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,0.05); color: #CBD5E1; }
+        .plan-features li::before { content: "✓ "; color: var(--accent); font-weight: bold; margin-left: 6px; }
+
+        .btn-plan {
+            display: block;
+            width: 100%;
+            background: #1E202C;
+            border: 1px solid var(--border);
+            color: #fff;
+            padding: 13px;
+            border-radius: 10px;
+            font-weight: 800;
+            font-size: 14px;
+            text-decoration: none;
+            transition: all 0.2s ease;
+        }
+        .pricing-card.popular .btn-plan, .btn-plan:hover {
+            background: var(--primary);
+            border-color: var(--primary);
+            box-shadow: 0 6px 20px rgba(230, 25, 53, 0.35);
+        }
+
+        /* Footer */
+        footer {
+            background: #06070A;
+            border-top: 1px solid var(--border);
+            padding: 40px 8%;
+            text-align: center;
+            color: #64748B;
+            font-size: 13px;
+            margin-top: 80px;
+        }
+        footer b { color: #fff; }
+    </style>
+</head>
+<body>
+
+    <!-- Header Navbar -->
+    <nav class="navbar">
+        <div class="logo-area">
+            <div class="logo-box">V4.5 PRO</div>
+            <div class="logo-title">أبو أمل <span>BOOSTER</span></div>
+        </div>
+        <div class="nav-links">
+            <a href="#features">المميزات</a>
+            <a href="#pricing">الباقات والاشتراكات</a>
+            <a href="/register" class="btn-nav">🚀 تجربة مجانية 3 أيام</a>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <section class="hero">
+        <div class="hero-badge">⚡ نظام الترخيص وحماية الأجهزة المتقدم (ExitLag Engine)</div>
+        <h1>وداعاً لتهنيج وتقطيع الألعاب <span>ثبات 60 فريم وسرعة استجابة 0ms</span></h1>
+        <p>
+            البرنامج العربي الأول المصمم بأحدث تقنيات الحقن والتحميل المسبق فائق السرعة لنواة الألعاب، مع إلغاء ثقل الحشود، المدن، وساحات الحروب نهائياً.
+        </p>
+        <div class="hero-buttons">
+            <a href="/register" class="btn-hero">
+                🎁 ابدأ التجربة المجانية (3 أيام كاملة)
+            </a>
+            <a href="#features" class="btn-secondary">
+                🔍 استكشف مميزات البرنامج
+            </a>
+        </div>
+    </section>
+
+    <!-- Stats Bar -->
+    <div class="stats-bar">
+        <div class="stat-item">
+            <h3>0ms</h3>
+            <p>تأخير الاستجابة لضربات القتال</p>
+        </div>
+        <div class="stat-item">
+            <h3>+60 FPS</h3>
+            <p>ثبات الفريمات في الحشود والساحات</p>
+        </div>
+        <div class="stat-item">
+            <h3>100%</h3>
+            <p>حماية وربط بالعتاد (HWID Binding)</p>
+        </div>
+        <div class="stat-item">
+            <h3>3 أيام</h3>
+            <p>تجربة مجانية كاملة لكل حاسوب</p>
+        </div>
+    </div>
+
+    <!-- Features Section -->
+    <section id="features" class="section">
+        <div class="section-header">
+            <div class="section-tag">قوة تقنية خارقة</div>
+            <h2 class="section-title">أهم مميزات أبو أمل بوستر V4</h2>
+        </div>
+        <div class="features-grid">
+            <div class="feature-card">
+                <div class="feature-icon">🛡️</div>
+                <h3 class="feature-title">كاسر ضغط الحشود والساحات</h3>
+                <p class="feature-desc">إلغاء التشنج وتجميد الشاشة عند دخول المدن المزدحمة وحروب النقابات والساحات التنافسية.</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon">⚡</div>
+                <h3 class="feature-title">انسيابية الانتقال والتجوال السريع</h3>
+                <p class="feature-desc">إلغاء التقطيع والوقوف المفاجئ للشاشة أثناء الركض السريع، التنقل بين البوابات، وخوض المعارك.</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon">⚔️</div>
+                <h3 class="feature-title">الاستجابة اللحظية لضربات القتال 0ms</h3>
+                <p class="feature-desc">تصفير التأخير الزمني لحركات الهجوم السريع والمؤثرات القتالية لتنفيذ المهارات بأعلى سرعة ممكنة.</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon">👥</div>
+                <h3 class="feature-title">مانع تشنج التقاء اللاعبين والعتاد</h3>
+                <p class="feature-desc">تجاوز بطء ظهور عتاد ودروع وأسلحة اللاعبين عند مباغتتهم لك في الشاشة لتفادي أي تقل مفاجئ.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Pricing Section -->
+    <section id="pricing" class="section">
+        <div class="section-header">
+            <div class="section-tag">باقات مرنة وتنافسية</div>
+            <h2 class="section-title">اختر الباقة المناسبة لك</h2>
+        </div>
+        <div class="pricing-grid">
+            <!-- Plan 1 -->
+            <div class="pricing-card">
+                <div class="plan-name">التجربة المجانية</div>
+                <div class="plan-price">0$ <span>/ 3 أيام</span></div>
+                <ul class="plan-features">
+                    <li>3 أيام تجربة كاملة (72 ساعة)</li>
+                    <li>كافة مميزات التسريع الفائق</li>
+                    <li>ربط آمن بحاسوبك (ExitLag Lock)</li>
+                    <li>تفعيل فوري عبر Gmail</li>
+                </ul>
+                <a href="/register" class="btn-plan">تفعيل التجربة الآن</a>
+            </div>
+
+            <!-- Plan 2 -->
+            <div class="pricing-card popular">
+                <div class="badge-pop">الأكثر طلباً 🔥</div>
+                <div class="plan-name">اشتراك VIP شهري</div>
+                <div class="plan-price">شهر كامل <span>/ 30 يوم</span></div>
+                <ul class="plan-features">
+                    <li>30 يوماً من الأداء الفائق والسرعة</li>
+                    <li>دعم فني خاص من أبو أمل</li>
+                    <li>أولوية قصوى للمعالج والقرص والشبكة</li>
+                    <li>تحديثات مستمرة وتطوير المحرك</li>
+                </ul>
+                <a href="/register" class="btn-plan">اشترك الآن مع أبو أمل</a>
+            </div>
+
+            <!-- Plan 3 -->
+            <div class="pricing-card">
+                <div class="plan-name">اشتراك VIP دائم</div>
+                <div class="plan-price">Lifetime <span>/ مدى الحياة</span></div>
+                <ul class="plan-features">
+                    <li>تفعيل دائم لحاسوبك مدى الحياة</li>
+                    <li>كافة التحديثات المستقبلية مجاناً</li>
+                    <li>دعم VIP على مدار الساعة</li>
+                    <li>شارة العضوية الحصرية VIP</li>
+                </ul>
+                <a href="/register" class="btn-plan">طلب الاشتراك الدائم</a>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer>
+        <p>جميع الحقوق محفوظة © 2026 <b>أبو أمل بوستر (Abu Amal Performance V4)</b></p>
+        <p style="margin-top:6px; font-size:12px;">مطور بأحدث معايير الأمان وربط الهاردوير الفريد (Hardware ID Binding).</p>
+    </footer>
+
+</body>
+</html>

@@ -1,0 +1,700 @@
+﻿const express = require('express');
+const cors = require('cors');
+const fs = require('fs');
+const path = require('path');
+const crypto = require('crypto');
+
+const app = express();
+const PORT = process.env.PORT || 5000;
+const ADMIN_PIN = process.env.ADMIN_PIN || "AbuAmalAdmin2026";
+
+// Directories
+const DATA_DIR = path.join(__dirname, 'data');
+const USERS_FILE = path.join(DATA_DIR, 'users.json');
+const BANNED_HWIDS_FILE = path.join(DATA_DIR, 'banned_hwids.json');
+
+function loadBannedHwids() {
+    try {
+        if (!fs.existsSync(BANNED_HWIDS_FILE)) return [];
+        let raw = fs.readFileSync(BANNED_HWIDS_FILE, 'utf8').replace(/^\uFEFF/, '').trim();
+        return raw ? JSON.parse(raw) : [];
+    } catch { return []; }
+}
+
+function saveBannedHwids(list) {
+    fs.writeFileSync(BANNED_HWIDS_FILE, JSON.stringify(list, null, 2), 'utf8');
+}
+
+function isHwidBlacklisted(hwid) {
+    if (!hwid) return false;
+    const list = loadBannedHwids();
+    return list.some(b => b.hwid === hwid.trim().toUpperCase());
+}
+const PUBLIC_DIR = path.join(__dirname, 'public');
+
+if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
+if (!fs.existsSync(PUBLIC_DIR)) fs.mkdirSync(PUBLIC_DIR, { recursive: true });
+
+// Middleware
+app.use(cors());
+app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
+app.use(express.static(PUBLIC_DIR));
+
+// Helper: Database operations
+function loadUsers() {
+    try {
+        if (!fs.existsSync(USERS_FILE)) return [];
+        let raw = fs.readFileSync(USERS_FILE, 'utf8').replace(/^\uFEFF/, '').trim();
+        if (!raw) return [];
+        const parsed = JSON.parse(raw);
+        return Array.isArray(parsed) ? parsed : [parsed];
+    } catch (e) {
+        console.error("loadUsers error:", e);
+        return [];
+    }
+}
+
+function saveUsers(users) {
+    fs.writeFileSync(USERS_FILE, JSON.stringify(users, null, 2), 'utf8');
+}
+
+function hashPassword(password) {
+    return crypto.createHash('sha256').update(password + "_AbuAmalSalt2026").digest('hex');
+}
+
+function generateToken() {
+    return crypto.randomBytes(24).toString('hex');
+}
+
+// -------------------------------------------------------------
+// ROUTES (HTML Pages & APIs)
+// -------------------------------------------------------------
+
+// Serve Landing Page or redirect with HWID
+app.get('/', (req, res) => {
+    if (req.query.hwid) {
+        return res.redirect(`/register?hwid=${encodeURIComponent(req.query.hwid)}`);
+    }
+    const indexPath = path.join(PUBLIC_DIR, 'index.html');
+    if (fs.existsSync(indexPath)) {
+        res.sendFile(indexPath);
+    } else {
+        res.redirect('/register');
+    }
+});
+
+// Serve Registration Page
+app.get('/register', (req, res) => {
+    res.sendFile(path.join(PUBLIC_DIR, 'register.html'));
+});
+
+// Serve Admin Dashboard
+app.get('/admin', (req, res) => {
+    res.sendFile(path.join(PUBLIC_DIR, 'admin.html'));
+});
+
+// 2. Register API
+app.post('/api/register', (req, res) => {
+    try {
+        let { username, email, password, hwid, deviceName } = req.body;
+        const clientIp = req.headers['x-forwarded-for'] || req.socket.remoteAddress || '127.0.0.1';
+
+        if (!username || !email || !password || !hwid) {
+            return res.status(400).json({ error: "جميع الحقول مطلوبة (الاسم، البريد، كلمة السر، ومعرف الجهاز)." });
+        }
+
+        username = username.trim();
+        email = email.trim().toLowerCase();
+        hwid = hwid.trim().toUpperCase();
+
+        if (password.length < 6) {
+            return res.status(400).json({ error: "كلمة السر يجب أن تحتوي على 6 أحرف على الأقل." });
+        }
+
+        // Whitelist of trusted official email providers (Anti-Tempmail / Anti-Fake)
+        const ALLOWED_EMAIL_DOMAINS = [
+            'gmail.com',
+            'yahoo.com', 'yahoo.fr', 'yahoo.co.uk', 'ymail.com',
+            'hotmail.com', 'hotmail.fr', 'hotmail.co.uk', 'hotmail.es',
+            'outlook.com', 'outlook.fr', 'live.com', 'live.fr', 'msn.com',
+            'icloud.com'
+        ];
+
+        const emailParts = email.split('@');
+        const emailDomain = emailParts.length === 2 ? emailParts[1].toLowerCase() : '';
+
+        if (!ALLOWED_EMAIL_DOMAINS.includes(emailDomain)) {
+            return res.status(400).json({ 
+                error: "⚠️ يرجى استخدام بريد إلكتروني رسمي معتمد (Gmail, Yahoo, Hotmail, Outlook) لضمان أمان حسابك وتفادي الإيميلات الوهمية (Temp-Mail)." 
+            });
+        }
+
+        const users = loadUsers();
+
+        // Anti-Tamper Security: Check if hardware is permanently banned
+        if (isHwidBlacklisted(hwid)) {
+            return res.status(403).json({ 
+                error: "🚫 هذا الجهاز محظور نهائياً (Hardware Banned) بسبب محاولة سابقة لاستخدام برمجيات غير مصرح بها أو التلاعب بالبرنامج." 
+            });
+        }
+
+        // Check if HWID is already registered (ExitLag Strict Anti-Abuse)
+        const hwidUser = users.find(u => u.hwid === hwid);
+        if (hwidUser) {
+            return res.status(400).json({ 
+                error: `⚠️ هذا الجهاز (HWID: ${hwid}) مسجل مسبقاً بحساب آخر (${hwidUser.email})! لا يمكن الحصول على أكثر من تجربة مجانية واحدة لنفس الجهاز.`
+            });
+        }
+
+        // Check if Email already exists
+        const emailUser = users.find(u => u.email === email);
+        if (emailUser) {
+            return res.status(400).json({ 
+                error: "هذا البريد الإلكتروني مسجل بالفعل. يرجى تسجيل الدخول مباشرة في البرنامج."
+            });
+        }
+
+        const verifyToken = generateToken();
+        const newUser = {
+            id: 'usr_' + Date.now().toString(36),
+            username,
+            email,
+            password: password,
+            passwordHash: hashPassword(password),
+            hwid,
+            deviceName: (deviceName && deviceName.trim()) ? deviceName.trim() : ("PC-" + hwid.slice(-4)),
+            ip: clientIp,
+            lastLoginIp: clientIp,
+            status: "PENDING_VERIFICATION",
+            isVerified: false,
+            verifyToken,
+            registeredAt: new Date().toISOString(),
+            verifiedAt: null,
+            lastLoginAt: null,
+            expiresAt: null,
+            plan: "TRIAL_3_DAYS",
+            notes: "تجربة مجانية أولية"
+        };
+
+        users.push(newUser);
+        saveUsers(users);
+
+        const verifyLink = `${req.protocol}://${req.get('host')}/verify?token=${verifyToken}`;
+
+        res.json({
+            success: true,
+            message: "تم إنشاء الحساب بنجاح! يرجى تأكيد بريدك الإلكتروني لتفعيل 3 أيام تجربة مجانية.",
+            verifyLink: verifyLink,
+            user: {
+                username: newUser.username,
+                email: newUser.email,
+                hwid: newUser.hwid
+            }
+        });
+    } catch (err) {
+        res.status(500).json({ error: "حدث خطأ في الخادم: " + err.message });
+    }
+});
+
+// Anti-Tamper Report API (Called automatically by AboAmalBooster when attack tool detected)
+app.post('/api/report-tamper', (req, res) => {
+    try {
+        let { hwid, toolDetected, email } = req.body;
+        if (!hwid) return res.status(400).json({ error: "Missing HWID" });
+        hwid = hwid.trim().toUpperCase();
+
+        const bannedList = loadBannedHwids();
+        if (!bannedList.some(b => b.hwid === hwid)) {
+            bannedList.push({
+                hwid,
+                toolDetected: toolDetected || "Reverse Engineering Tool",
+                bannedAt: new Date().toISOString(),
+                ip: req.headers['x-forwarded-for'] || req.socket.remoteAddress || "127.0.0.1"
+            });
+            saveBannedHwids(bannedList);
+        }
+
+        const users = loadUsers();
+        const user = users.find(u => u.hwid === hwid || (email && u.email === email.trim().toLowerCase()));
+        if (user) {
+            user.status = "BANNED";
+            user.notes = "[حظر أمني تلقائي] تم كشف أداة تلاعب: " + (toolDetected || "Cheat Engine/Debugger") + " بتاريخ " + new Date().toLocaleString("ar-EG");
+            saveUsers(users);
+        }
+
+        console.log("🚨 [SECURITY ALERT] Permanent HWID Ban executed for " + hwid + " (Tool: " + (toolDetected || "Debugger") + ")");
+        res.json({ success: true, message: "تم تسجيل الحظر الأمني للجهاز بنجاح." });
+    } catch (e) {
+        res.status(500).json({ error: e.message });
+    }
+});
+
+// 3. Email Verification Endpoint
+app.get('/verify', (req, res) => {
+    const { token } = req.query;
+    if (!token) {
+        return res.status(400).send("رابط التفعيل غير صالح.");
+    }
+
+    const users = loadUsers();
+    const user = users.find(u => u.verifyToken === token);
+
+    if (!user) {
+        return res.status(404).send(`
+            <div dir="rtl" style="font-family:sans-serif; text-align:center; padding:50px; background:#0F0F14; color:#fff; min-height:100vh;">
+                <h1 style="color:#FF5252;">❌ عذراً! الرابط غير صالح أو منتهي الصلاحية</h1>
+                <p>لم يتم العثور على أي حساب مرتبط بهذا الرابط.</p>
+            </div>
+        `);
+    }
+
+    if (user.isVerified) {
+        return res.send(`
+            <div dir="rtl" style="font-family:sans-serif; text-align:center; padding:50px; background:#0F0F14; color:#fff; min-height:100vh;">
+                <h1 style="color:#00E676;">✓ الحساب مفعل مسبقاً!</h1>
+                <p style="font-size:18px; color:#94A3B8;">حسابك (${user.email}) مفعل بالفعل ومربوط بجهازك.</p>
+                <p style="font-size:16px; color:#38BDF8;">يمكنك الآن فتح برنامج <b>أبو أمل (AboAmalBooster.exe)</b> على حاسوبك وتسجيل الدخول مباشرة.</p>
+            </div>
+        `);
+    }
+
+    // Activate Account and grant 3 Days (72 Hours)
+    user.isVerified = true;
+    user.status = "ACTIVE_TRIAL";
+    user.verifiedAt = new Date().toISOString();
+    // 3 Days = 72 hours
+    const expiry = new Date(Date.now() + 3 * 24 * 60 * 60 * 1000);
+    user.expiresAt = expiry.toISOString();
+    saveUsers(users);
+
+    res.send(`
+        <!DOCTYPE html>
+        <html lang="ar" dir="rtl">
+        <head>
+            <meta charset="UTF-8">
+            <title>تم تفعيل الحساب بنجاح | أبو أمل بوستر</title>
+            <style>
+                body { background: #0A0A0E; color: #fff; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; display:flex; align-items:center; justify-content:center; min-height:100vh; margin:0; }
+                .card { background: #13131A; border: 2px solid #00E676; border-radius: 16px; padding: 40px; max-width: 500px; text-align: center; box-shadow: 0 0 40px rgba(0, 230, 118, 0.25); }
+                h1 { color: #00E676; margin-top:0; font-size: 26px; }
+                .badge { background: #182C22; color: #00E676; padding: 8px 16px; border-radius: 20px; font-weight: bold; display: inline-block; margin: 15px 0; border: 1px solid #00E676; }
+                .info { background: #09090C; padding: 15px; border-radius: 8px; text-align: right; margin: 20px 0; border: 1px solid #23232E; font-size: 14px; }
+                .info p { margin: 6px 0; color: #94A3B8; }
+                .info b { color: #fff; }
+                .btn { display: inline-block; background: #E61935; color: #fff; text-decoration: none; padding: 12px 28px; border-radius: 8px; font-weight: bold; font-size: 16px; margin-top: 15px; }
+            </style>
+        </head>
+        <body>
+            <div class="card">
+                <div style="font-size: 55px; margin-bottom: 10px;">🎉</div>
+                <h1>تم تأكيد البريد وتفعيل الحساب بنجاح!</h1>
+                <div class="badge">🎁 تم منحك 3 أيام تجربة مجانية كاملة (VIP Trial)</div>
+                
+                <div class="info">
+                    <p>المستخدم: <b>${user.username}</b></p>
+                    <p>البريد: <b>${user.email}</b></p>
+                    <p>معرف الجهاز (HWID): <b style="color:#38BDF8; font-family:monospace;">${user.hwid}</b></p>
+                    <p>تاريخ الانتهاء: <b style="color:#FFB74D;">${new Date(user.expiresAt).toLocaleString('ar-EG')}</b></p>
+                </div>
+
+                <p style="color:#CBD5E1; line-height: 1.6;">
+                    افتح الآن برنامج <b>أبو أمل (AboAmalBooster.exe)</b> على حاسوبك، وقم بتسجيل الدخول بنفس البريد وكلمة السر للاستمتاع بأقوى أداء وسرعة ألعاب!
+                </p>
+            </div>
+        </body>
+        </html>
+    `);
+});
+
+// 4. Client Login API (Used by AboAmalBooster.exe)
+app.post('/api/login', (req, res) => {
+    try {
+        let { email, password, hwid, deviceName } = req.body;
+
+        if (!email || !password || !hwid) {
+            return res.status(400).json({ 
+                success: false, 
+                code: "MISSING_FIELDS", 
+                message: "يرجى إدخال البريد الإلكتروني وكلمة السر." 
+            });
+        }
+
+        email = email.trim().toLowerCase();
+        hwid = hwid.trim().toUpperCase();
+
+        const users = loadUsers();
+        const user = users.find(u => u.email === email);
+
+        if (!user) {
+            return res.status(401).json({ 
+                success: false, 
+                code: "USER_NOT_FOUND", 
+                message: "البريد الإلكتروني غير مسجل، يرجى إنشاء حساب أولاً." 
+            });
+        }
+
+        // Verify Password
+        if (user.passwordHash !== hashPassword(password)) {
+            return res.status(401).json({ 
+                success: false, 
+                code: "INVALID_PASSWORD", 
+                message: "كلمة السر غير صحيحة، يرجى التأكد وإعادة المحاولة." 
+            });
+        }
+
+        // Check Email Verification
+        if (!user.isVerified) {
+            return res.status(403).json({ 
+                success: false, 
+                code: "NOT_VERIFIED", 
+                message: "يرجى تأكيد بريدك الإلكتروني عبر الرابط المرسل إلى Gmail لتفعيل حسابك وتفعيل الـ 3 أيام تجربة مجانية." 
+            });
+        }
+
+                // Anti-Tamper Security: Check if hardware is permanently banned
+        if (isHwidBlacklisted(hwid)) {
+            return res.status(403).json({ 
+                success: false, 
+                code: "HARDWARE_BANNED", 
+                message: "🚫 هذا الجهاز محظور نهائياً (Hardware Banned) بسبب محاولة سابقة للعبث بالنظام واستخدام أدوات محظورة." 
+            });
+        }
+
+        // Check ExitLag HWID Binding
+        if (user.hwid !== hwid) {
+            return res.status(403).json({ 
+                success: false, 
+                code: "HWID_MISMATCH", 
+                message: `⚠️ هذا الحساب مربوط بجهاز آخر (${user.hwid})! لا يمكن استخدام الحساب في جهاز مختلف (ExitLag Hardware Lock).` 
+            });
+        }
+
+        // Check if Banned
+        if (user.status === "BANNED") {
+            return res.status(403).json({ 
+                success: false, 
+                code: "BANNED", 
+                message: "تم حظر هذا الحساب أو الجهاز من قبل الإدارة. يرجى التواصل مع أبو أمل." 
+            });
+        }
+
+        // Check Expiration
+        const now = Date.now();
+        const expiryTime = new Date(user.expiresAt).getTime();
+
+        if (now > expiryTime) {
+            user.status = "EXPIRED";
+            saveUsers(users);
+
+            return res.status(403).json({ 
+                success: false, 
+                code: "EXPIRED", 
+                message: "⚠️ انتهت فترة التجربة المجانية (3 أيام)! لتجديد أو ترقية اشتراكك VIP، يرجى التواصل مع أبو أمل لتفعيل حسابك." 
+            });
+        }
+
+        // Calculate Remaining Time
+        const diffMs = expiryTime - now;
+        const totalHours = Math.floor(diffMs / (1000 * 60 * 60));
+        const daysLeft = Math.ceil(totalHours / 24);
+
+                if (deviceName && deviceName.trim()) {
+            user.deviceName = deviceName.trim();
+        }
+        user.lastLoginIp = req.headers['x-forwarded-for'] || req.socket.remoteAddress || "127.0.0.1";
+        user.lastLoginAt = new Date().toISOString();
+        saveUsers(users);
+
+        res.json({
+            success: true,
+            username: user.username,
+            email: user.email,
+            hwid: user.hwid,
+            plan: user.plan,
+        expires_at: user.expiresAt,
+        is_lifetime: user.plan === "LIFETIME_VIP",
+            days_left: daysLeft,
+            hours_left: totalHours,
+            expires_at: user.expiresAt,
+            status_badge: daysLeft > 1 ? `${daysLeft} أيام متبقية` : `${totalHours} ساعة متبقية`,
+            is_lifetime: user.plan === "LIFETIME_VIP"
+        });
+
+    } catch (err) {
+        res.status(500).json({ success: false, code: "SERVER_ERROR", message: "خطأ في السيرفر: " + err.message });
+    }
+});
+
+// 5. Quick Status Check (Heartbeat & Live License Query)
+app.get('/api/check-status', (req, res) => {
+    let { email, hwid } = req.query;
+    if (!hwid) return res.status(400).json({ valid: false, message: 'معرف الجهاز HWID مطلوب' });
+    hwid = hwid.trim().toUpperCase();
+
+    // 1. Is HWID blacklisted?
+    if (isHwidBlacklisted(hwid)) {
+        return res.json({ valid: false, banned: true, message: '🚫 هذا الجهاز محظور نهائياً (Hardware Banned).' });
+    }
+
+    const users = loadUsers();
+    let user = null;
+    if (email) {
+        email = email.trim().toLowerCase();
+        user = users.find(u => u.email === email && u.hwid === hwid);
+    }
+    if (!user) {
+        user = users.find(u => u.hwid === hwid);
+    }
+
+    if (!user) {
+        return res.json({ 
+            valid: true, 
+            registered: false, 
+            banned: false, 
+            message: 'الجهاز غير مرتبط بحساب مسجل بعد.' 
+        });
+    }
+
+    if (user.status === "BANNED") {
+        return res.json({ valid: false, banned: true, message: '🚫 هذا الحساب محظور من الإدارة.' });
+    }
+
+    const now = Date.now();
+    const isLifetime = user.plan === "LIFETIME_VIP";
+    const expiryTime = user.expiresAt ? new Date(user.expiresAt).getTime() : 0;
+    const isExpired = !isLifetime && (expiryTime > 0 && now > expiryTime);
+
+    const diffMs = Math.max(0, expiryTime - now);
+    const totalHours = Math.floor(diffMs / (1000 * 60 * 60));
+    const daysLeft = Math.ceil(totalHours / 24);
+
+    res.json({
+        valid: !isExpired,
+        registered: true,
+        banned: false,
+        expired: isExpired,
+        username: user.username,
+        email: user.email,
+        plan: user.plan || "TRIAL_3_DAYS",
+        expires_at: user.expiresAt,
+        days_left: isExpired ? 0 : daysLeft,
+        hours_left: isExpired ? 0 : totalHours,
+        is_lifetime: isLifetime,
+        message: isExpired ? "انتهت فترة الاشتراك لهذا الحساب." : "الاشتراك نشط وصالح."
+    });
+});
+
+// -------------------------------------------------------------
+// ADMIN MANAGEMENT API (Abu Amal Dashboard)
+// -------------------------------------------------------------
+
+// List All Users
+app.get('/api/admin/users', (req, res) => {
+    const pin = req.headers['x-admin-pin'] || req.query.pin;
+    if (pin !== ADMIN_PIN) {
+        return res.status(403).json({ error: "رمز الدخول الإداري غير صحيح!" });
+    }
+
+    const users = loadUsers().map(u => {
+        const now = Date.now();
+        const expiryTime = u.expiresAt ? new Date(u.expiresAt).getTime() : 0;
+        const isExpired = expiryTime > 0 && now > expiryTime;
+        const totalHours = expiryTime > now ? Math.floor((expiryTime - now) / (1000 * 60 * 60)) : 0;
+        const daysLeft = Math.ceil(totalHours / 24);
+
+        return {
+            id: u.id,
+            username: u.username,
+            email: u.email,
+            password: u.password || "••••••",
+            deviceName: u.deviceName || "غير متوفر",
+            hwid: u.hwid,
+            isVerified: u.isVerified,
+            status: u.status,
+            plan: u.plan,
+            registeredAt: u.registeredAt,
+            verifiedAt: u.verifiedAt,
+            lastLoginAt: u.lastLoginAt,
+            ip: u.lastLoginIp || u.ip || "127.0.0.1",
+            expiresAt: u.expiresAt,
+            daysLeft: isExpired ? 0 : daysLeft,
+            hoursLeft: isExpired ? 0 : totalHours,
+            isExpired: isExpired,
+            notes: u.notes || ""
+        };
+    });
+
+    res.json({ success: true, users });
+});
+
+// Admin Actions: Add Days, Lifetime, Ban, Reset HWID, Delete
+app.post('/api/admin/action', (req, res) => {
+    const { pin, userId, action, days } = req.body;
+
+    if (pin !== ADMIN_PIN) {
+        return res.status(403).json({ error: "رمز الإدارة غير صحيح!" });
+    }
+
+    const users = loadUsers();
+    const user = users.find(u => u.id === userId);
+
+    if (!user) {
+        return res.status(404).json({ error: "المستخدم غير موجود!" });
+    }
+
+    const now = Date.now();
+    let currentExpiry = user.expiresAt ? new Date(user.expiresAt).getTime() : now;
+    // If already expired, or if previously lifetime (in far future), start adding from NOW!
+    if (currentExpiry < now || currentExpiry > (now + 365 * 24 * 60 * 60 * 1000)) {
+        currentExpiry = now;
+    }
+
+    switch (action) {
+        case 'ADD_DAYS': {
+            const addDays = parseInt(days) || 30;
+            const newExpiry = new Date(currentExpiry + addDays * 24 * 60 * 60 * 1000);
+            user.expiresAt = newExpiry.toISOString();
+            user.status = "ACTIVE_VIP";
+            user.plan = addDays >= 365 ? "YEARLY_VIP" : "MONTHLY_VIP";
+            user.notes = `تمت إضافة ${addDays} يوم بواسطة أبو أمل بتاريخ ${new Date().toLocaleDateString('ar-EG')}`;
+            break;
+        }
+
+        case 'LIFETIME': {
+            // 50 years into the future
+            const lifetime = new Date(now + 50 * 365 * 24 * 60 * 60 * 1000);
+            user.expiresAt = lifetime.toISOString();
+            user.status = "ACTIVE_VIP";
+            user.plan = "LIFETIME_VIP";
+            user.notes = "اشتراك دائم VIP من طرف أبو أمل";
+            break;
+        }
+
+        case 'RESET_TRIAL': {
+            const trial3 = new Date(now + 3 * 24 * 60 * 60 * 1000);
+            user.expiresAt = trial3.toISOString();
+            user.status = "ACTIVE_TRIAL";
+            user.plan = "TRIAL_3_DAYS";
+            user.notes = "تم تجديد 3 أيام تجربة مجانية";
+            break;
+        }
+
+        case 'BAN': {
+            if (user.status === "BANNED") {
+                user.status = "ACTIVE_VIP";
+                user.notes = `تم فك الحظر الأمني بواسطة أبو أمل بتاريخ ${new Date().toLocaleDateString('ar-EG')}`;
+                if (user.hwid) {
+                    let bannedList = loadBannedHwids();
+                    bannedList = bannedList.filter(b => b.hwid !== user.hwid);
+                    saveBannedHwids(bannedList);
+                }
+            } else {
+                user.status = "BANNED";
+                user.notes = `تم الحظر بواسطة أبو أمل بتاريخ ${new Date().toLocaleDateString('ar-EG')}`;
+                if (user.hwid) {
+                    let bannedList = loadBannedHwids();
+                    if (!bannedList.some(b => b.hwid === user.hwid)) {
+                        bannedList.push({
+                            hwid: user.hwid,
+                            toolDetected: "حظر إداري يدوي من لوحة التحكم",
+                            bannedAt: new Date().toISOString(),
+                            ip: user.lastLoginIp || user.ip || "127.0.0.1"
+                        });
+                        saveBannedHwids(bannedList);
+                    }
+                }
+            }
+            break;
+        }
+
+        case 'RESET_HWID': {
+            user.hwid = req.body.newHwid || "PENDING_BIND";
+            user.notes = "تمت إعادة تعيين معرف الجهاز HWID لربط جهاز جديد.";
+            break;
+        }
+
+        case 'DELETE': {
+            const idx = users.findIndex(u => u.id === userId);
+            users.splice(idx, 1);
+            saveUsers(users);
+            return res.json({ success: true, message: "تم حذف المستخدم بنجاح!" });
+        }
+
+        default:
+            return res.status(400).json({ error: "إجراء غير معروف." });
+    }
+
+    saveUsers(users);
+    res.json({ success: true, message: "تم تحديث الحساب بنجاح!", user });
+});
+
+// 6. List Banned HWIDs (Admin Endpoint)
+app.get('/api/admin/banned-hwids', (req, res) => {
+    const pin = req.headers['x-admin-pin'] || req.query.pin;
+    if (pin !== ADMIN_PIN) {
+        return res.status(403).json({ error: "رمز الدخول الإداري غير صحيح!" });
+    }
+
+    const bannedList = loadBannedHwids();
+    const users = loadUsers();
+
+    const enriched = bannedList.map(item => {
+        const linkedUser = users.find(u => u.hwid === item.hwid);
+        return {
+            hwid: item.hwid,
+            toolDetected: item.toolDetected || "محاولة تلاعب غير مصرح بها",
+            bannedAt: item.bannedAt || item.timestamp,
+            ip: item.ip || "غير معروف",
+            associatedEmail: linkedUser ? linkedUser.email : null,
+            associatedUsername: linkedUser ? linkedUser.username : null,
+            associatedDevice: linkedUser ? linkedUser.deviceName : null
+        };
+    });
+
+    res.json({ success: true, bannedHwids: enriched });
+});
+
+// 7. Unban HWID (Admin Endpoint)
+app.post('/api/admin/unban-hwid', (req, res) => {
+    const { pin, hwid } = req.body;
+    if (pin !== ADMIN_PIN) {
+        return res.status(403).json({ error: "رمز الإدارة غير صحيح!" });
+    }
+
+    if (!hwid) {
+        return res.status(400).json({ error: "معرف الجهاز HWID مطلوب." });
+    }
+
+    const targetHwid = hwid.trim().toUpperCase();
+
+    // Remove from banned_hwids.json
+    let bannedList = loadBannedHwids();
+    bannedList = bannedList.filter(b => b.hwid !== targetHwid);
+    saveBannedHwids(bannedList);
+
+    // Unban any users associated with this HWID
+    const users = loadUsers();
+    let changed = false;
+    users.forEach(u => {
+        if (u.hwid === targetHwid && u.status === "BANNED") {
+            u.status = "ACTIVE_VIP";
+            u.notes = `تم فك الحظر الأمني بواسطة أبو أمل بتاريخ ${new Date().toLocaleDateString('ar-EG')}`;
+            changed = true;
+        }
+    });
+    if (changed) saveUsers(users);
+
+    console.log(`[ADMIN UNBAN] HWID ${targetHwid} was UNBANNED by administrator.`);
+    res.json({ success: true, message: `تم فك الحظر عن الجهاز ${targetHwid} بنجاح!` });
+});
+
+// Start Server
+app.listen(PORT, () => {
+    console.log(`=====================================================`);
+    console.log(`🚀 Abu Amal Performance Web Server running on port ${PORT}`);
+    console.log(`🌐 Register Page: http://localhost:${PORT}/register`);
+    console.log(`🛡️ Admin Portal: http://localhost:${PORT}/admin`);
+    console.log(`🔑 Master Admin PIN: ${ADMIN_PIN}`);
+    console.log(`=====================================================`);
+});

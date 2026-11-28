@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>لوحة تحكم المدير | أبو أمل بوستر VIP</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body { background: #0B0C10; color: #E2E8F0; min-height: 100vh; padding: 25px 20px; }
+        .wrapper { max-width: 1280px; margin: 0 auto; }
+        .top-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: #12131A;
+            border: 1px solid #232330;
+            border-radius: 14px;
+            padding: 16px 24px;
+            margin-bottom: 24px;
+        }
+        .brand { display: flex; align-items: center; gap: 12px; }
+        .brand-badge { background: #E61935; color: #fff; padding: 4px 10px; border-radius: 6px; font-weight: 900; font-size: 11px; }
+        .brand-title { font-size: 20px; font-weight: 900; color: #fff; }
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 24px; }
+        .stat-card {
+            background: #12131A;
+            border: 1px solid #1E202B;
+            border-radius: 12px;
+            padding: 18px 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        .stat-label { font-size: 12px; color: #94A3B8; font-weight: 600; }
+        .stat-val { font-size: 26px; font-weight: 900; color: #FFFFFF; }
+        .stat-val.green { color: #00E676; }
+        .stat-val.red { color: #FF5252; }
+        .stat-val.blue { color: #38BDF8; }
+
+        .search-bar {
+            background: #12131A;
+            border: 1px solid #1E202B;
+            border-radius: 12px;
+            padding: 12px 18px;
+            margin-bottom: 18px;
+            display: flex;
+            gap: 15px;
+            align-items: center;
+        }
+        .search-input {
+            width: 100%;
+            background: #0A0A0E;
+            border: 1px solid #282838;
+            border-radius: 8px;
+            padding: 10px 14px;
+            color: #fff;
+            font-size: 14px;
+            outline: none;
+        }
+        .search-input:focus { border-color: #E61935; }
+
+        .table-wrap {
+            background: #12131A;
+            border: 1px solid #1E202B;
+            border-radius: 14px;
+            overflow-x: auto;
+            margin-bottom: 30px;
+        }
+        table { width: 100%; border-collapse: collapse; text-align: right; }
+        th { background: #161822; color: #94A3B8; font-size: 12px; padding: 14px 18px; border-bottom: 1px solid #232533; }
+        td { padding: 14px 18px; border-bottom: 1px solid #1A1C26; font-size: 13px; vertical-align: middle; }
+        tr.user-row:hover { background: #151720; }
+        .badge { display: inline-block; padding: 4px 10px; border-radius: 6px; font-size: 11px; font-weight: bold; }
+        .badge-active { background: #0E291B; color: #00E676; border: 1px solid #00E676; }
+        .badge-trial { background: #122230; color: #38BDF8; border: 1px solid #38BDF8; }
+        .badge-expired { background: #2A1417; color: #FF5252; border: 1px solid #FF5252; }
+        .badge-banned { background: #241A12; color: #FFA726; border: 1px solid #FFA726; }
+        .hwid-text { font-family: Consolas, monospace; color: #38BDF8; font-size: 12px; }
+
+        /* Expand Button & Drawer */
+        .btn-toggle-arrow {
+            background: #1B1D28;
+            border: 1px solid #2C2F40;
+            color: #38BDF8;
+            width: 28px;
+            height: 28px;
+            border-radius: 6px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            font-size: 11px;
+            transition: all 0.2s ease;
+        }
+        .btn-toggle-arrow:hover { background: #E61935; border-color: #E61935; color: #fff; }
+        .btn-toggle-arrow.open { background: #00E676; border-color: #00E676; color: #000; transform: rotate(180deg); }
+
+        .details-drawer-td {
+            padding: 0 !important;
+            background: #0D0E14;
+            border-bottom: 2px solid #252838 !important;
+        }
+        .details-drawer {
+            padding: 20px 24px;
+            background: #0E1017;
+            border-left: 3px solid #38BDF8;
+            margin: 6px 14px 14px;
+            border-radius: 10px;
+            border: 1px solid #1E2333;
+        }
+        .drawer-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #1B1E2B;
+            padding-bottom: 10px;
+            margin-bottom: 14px;
+        }
+        .details-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 14px;
+        }
+        .detail-box {
+            background: #08090D;
+            border: 1px solid #1A1C26;
+            border-radius: 8px;
+            padding: 10px 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+        .d-label { font-size: 11px; color: #94A3B8; font-weight: bold; }
+        .d-val { font-size: 13.5px; color: #F1F5F9; font-weight: 600; word-break: break-all; }
+        .d-val.pwd { color: #00E676; font-family: Consolas, monospace; letter-spacing: 0.5px; font-weight: bold; background: #0F2018; padding: 2px 8px; border-radius: 4px; display: inline-block; width: fit-content; }
+        .d-val.pc { color: #38BDF8; font-weight: bold; }
+
+        .btn-action {
+            background: #1E202E;
+            border: 1px solid #2B2F42;
+            color: #E2E8F0;
+            padding: 5px 10px;
+            border-radius: 6px;
+            font-size: 11.5px;
+            font-weight: 700;
+            cursor: pointer;
+            margin-left: 4px;
+            transition: all 0.2s ease;
+        }
+        .btn-action:hover { background: #E61935; border-color: #E61935; color: #fff; }
+        .btn-green { background: #0E291B; border-color: #00E676; color: #00E676; }
+        .btn-green:hover { background: #00E676; border-color: #00E676; color: #000; }
+        .btn-del:hover { background: #FF1744; border-color: #FF1744; color: #fff; }
+
+        /* Ultra Clean Time & Date Badges */
+        .time-pill {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: 800;
+            white-space: nowrap;
+            letter-spacing: 0.3px;
+        }
+        .time-pill.vip {
+            background: #241C0A;
+            border: 1px solid #FFD700;
+            color: #FFD700;
+        }
+        .time-pill.trial {
+            background: #112519;
+            border: 1px solid #00E676;
+            color: #00E676;
+        }
+        .time-pill.warning {
+            background: #2A1D0E;
+            border: 1px solid #FFA726;
+            color: #FFA726;
+        }
+        .time-pill.expired {
+            background: #291114;
+            border: 1px solid #FF5252;
+            color: #FF5252;
+        }
+        .time-pill.lifetime {
+            background: #0A2028;
+            border: 1px solid #00E5FF;
+            color: #00E5FF;
+        }
+        .date-badge {
+            font-family: Consolas, 'Courier New', monospace;
+            font-size: 12px;
+            font-weight: 600;
+            color: #CBD5E1;
+            background: #151824;
+            border: 1px solid #252A3D;
+            padding: 4px 9px;
+            border-radius: 6px;
+            white-space: nowrap;
+            display: inline-block;
+        }
+        td.cell-nowrap {
+            white-space: nowrap;
+        }
+
+
+        /* Login Modal */
+        #loginModal {
+            position: fixed; inset: 0; background: rgba(0,0,0,0.85); backdrop-filter: blur(8px);
+            display: flex; align-items: center; justify-content: center; z-index: 999;
+        }
+        .login-card {
+            background: #13141C; border: 2px solid #E61935; border-radius: 16px; padding: 35px 30px;
+            max-width: 400px; width: 90%; text-align: center; box-shadow: 0 0 35px rgba(230,25,53,0.3);
+        }
+        .login-card input {
+            width: 100%; background: #09090C; border: 1px solid #333; border-radius: 8px;
+            padding: 12px; color: #fff; font-size: 15px; margin: 15px 0; text-align: center;
+        }
+        .btn-login {
+            width: 100%; background: #E61935; color: #fff; border: none; padding: 12px;
+            border-radius: 8px; font-weight: bold; font-size: 15px; cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Admin PIN Prompt -->
+    <div id="loginModal">
+        <div class="login-card">
+            <h2 style="color:#E61935; margin-bottom: 8px;">🔐 لوحة إدارة أبو أمل</h2>
+            <p style="font-size: 13px; color: #94A3B8;">المرجو إدخال الرمز السري للإدارة للوصول إلى قاعدة بيانات المشتركين:</p>
+            <input type="password" id="adminPinInput" placeholder="أدخل رمز الإدارة (Master PIN)" autofocus>
+            <button class="btn-login" onclick="authenticateAdmin()">🚀 دخول لوحة التحكم</button>
+            <div id="loginErr" style="color:#FF5252; font-size:12px; margin-top:10px; display:none;">رمز الإدارة غير صحيح!</div>
+        </div>
+    </div>
+
+    <div class="wrapper">
+        <div class="top-bar">
+            <div class="brand">
+                <span class="brand-badge">ADMIN CONTROL</span>
+                <span class="brand-title">أبو أمل بوستر V4 - إدارة المشتركين والترخيص الأمني</span>
+            </div>
+            <div>
+                <button class="btn-action" onclick="refreshAll()">🔄 تحديث البيانات</button>
+                <button class="btn-action" style="background:#2A1417; border-color:#FF5252; color:#FF8A80;" onclick="logoutAdmin()">🚪 خروج</button>
+            </div>
+        </div>
+
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-label">👥 إجمالي المستخدمين المسجلين</div>
+                <div class="stat-val" id="statTotal">0</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">⏳ المشتركون في التجربة (3 أيام)</div>
+                <div class="stat-val blue" id="statTrials">0</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">💎 المشتركون المميزون (VIP نشط)</div>
+                <div class="stat-val green" id="statVips">0</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">⚠️ الحسابات المنتهية الصلاحية</div>
+                <div class="stat-val red" id="statExpired">0</div>
+            </div>
+            <div class="stat-card" style="border-color:#3A141A;">
+                <div class="stat-label">🚫 أجهزة محظورة أمنياً (HWID)</div>
+                <div class="stat-val red" id="statBannedHwids">0</div>
+            </div>
+        </div>
+
+        <!-- USERS SECTION -->
+        <div style="margin-bottom: 14px; display:flex; justify-content:space-between; align-items:center;">
+            <h3 style="color:#FFF; font-size:17px; font-weight:bold;">👤 قائمة المشتركين والمستخدمين</h3>
+            <span style="font-size:12px; color:#94A3B8;">انقر على سهم (▼) بجانب أي اسم لمشاهدة كلمة السر وباقي التفاصيل</span>
+        </div>
+
+        <div class="search-bar">
+            <input type="text" id="searchInput" class="search-input" placeholder="🔍 ابحث بالاسم، الإيميل، معرف الجهاز HWID، اسم البيسي، أو كلمة السر..." oninput="filterTable()">
+        </div>
+
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th style="width: 250px;">المستخدم والإيميل</th>
+                        <th>معرف الجهاز (HWID)</th>
+                        <th>الحالة</th>
+                        <th>الباقة</th>
+                        <th>الوقت المتبقي</th>
+                        <th>تاريخ الانتهاء</th>
+                        <th>الإجراءات السريعة (تزويد الأيام والحظر)</th>
+                    </tr>
+                </thead>
+                <tbody id="usersTbody">
+                    <tr><td colspan="7" style="text-align:center; color:#64748B;">جاري تحميل البيانات...</td></tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- ================= BANNED HWIDs & SECURITY LOGS ================= -->
+        <div style="margin-top: 36px; margin-bottom: 16px; display: flex; justify-content: space-between; align-items: center;">
+            <div style="display:flex; align-items:center; gap:10px;">
+                <span style="background:#FF1744; color:#fff; font-size:11px; font-weight:bold; padding:4px 10px; border-radius:6px;">SECURITY SHIELD</span>
+                <h3 style="color:#FFF; font-size:17px; font-weight:bold;">🛡️ سجل الأجهزة المحظورة أمنياً (Hardware Blacklist)</h3>
+            </div>
+            <button class="btn-action" onclick="fetchBannedHwids()">🔄 تحديث سجل الحظر الأمني</button>
+        </div>
+
+        <div class="table-wrap" style="border-color:#3A141A;">
+            <table>
+                <thead>
+                    <tr style="background:#1A0F12;">
+                        <th>معرف الجهاز المحظور (HWID)</th>
+                        <th>أداة التلاعب / سبب الحظر</th>
+                        <th>الحساب المرتبط</th>
+                        <th>تاريخ ووقت الحظر</th>
+                        <th>عنوان IP</th>
+                        <th>إجراء فك الحظر الفوري</th>
+                    </tr>
+                </thead>
+                <tbody id="bannedTbody">
+                    <tr><td colspan="6" style="text-align:center; color:#64748B;">جاري تحميل سجل الحظر الأمني...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        let currentPin = sessionStorage.getItem('abu_amal_admin_pin') || '';
+        let allUsers = [];
+        let allBannedHwids = [];
+
+        window.addEventListener('DOMContentLoaded', () => {
+            if (currentPin) {
+                document.getElementById('loginModal').style.display = 'none';
+                refreshAll();
+            }
+        });
+
+        async function authenticateAdmin() {
+            const pin = document.getElementById('adminPinInput').value;
+            const res = await fetch('/api/admin/users?pin=' + encodeURIComponent(pin));
+            if (res.ok) {
+                currentPin = pin;
+                sessionStorage.setItem('abu_amal_admin_pin', pin);
+                document.getElementById('loginModal').style.display = 'none';
+                refreshAll();
+            } else {
+                document.getElementById('loginErr').style.display = 'block';
+            }
+        }
+
+        function logoutAdmin() {
+            sessionStorage.removeItem('abu_amal_admin_pin');
+            location.reload();
+        }
+
+        function refreshAll() {
+            fetchUsers();
+            fetchBannedHwids();
+        }
+
+        async function fetchUsers() {
+            try {
+                const res = await fetch('/api/admin/users?pin=' + encodeURIComponent(currentPin));
+                const data = await res.json();
+                if (data.success) {
+                    allUsers = data.users;
+                    renderTable(allUsers);
+                    updateStats(allUsers);
+                }
+            } catch (err) {
+                console.error(err);
+            }
+        }
+
+        async function fetchBannedHwids() {
+            try {
+                const res = await fetch('/api/admin/banned-hwids?pin=' + encodeURIComponent(currentPin));
+                const data = await res.json();
+                if (data.success) {
+                    allBannedHwids = data.bannedHwids;
+                    renderBannedTable(allBannedHwids);
+                    document.getElementById('statBannedHwids').innerText = allBannedHwids.length;
+                }
+            } catch (err) {
+                console.error(err);
+            }
+        }
+
+        function updateStats(users) {
+            document.getElementById('statTotal').innerText = users.length;
+            document.getElementById('statTrials').innerText = users.filter(u => u.status === 'ACTIVE_TRIAL' && !u.isExpired).length;
+            document.getElementById('statVips').innerText = users.filter(u => u.status === 'ACTIVE_VIP' && !u.isExpired).length;
+            document.getElementById('statExpired').innerText = users.filter(u => u.isExpired || u.status === 'EXPIRED').length;
+        }
+
+        function toggleDetails(userId) {
+            const row = document.getElementById('details-' + userId);
+            const btn = document.getElementById('arrow-btn-' + userId);
+            if (!row) return;
+
+            if (row.style.display === 'none' || row.style.display === '') {
+                row.style.display = 'table-row';
+                if (btn) btn.classList.add('open');
+            } else {
+                row.style.display = 'none';
+                if (btn) btn.classList.remove('open');
+            }
+        }
+
+        
+        function formatExpiryDate(isoStr) {
+            if (!isoStr) return '—';
+            try {
+                const d = new Date(isoStr);
+                if (isNaN(d.getTime())) return '—';
+                const year = d.getFullYear();
+                const month = String(d.getMonth() + 1).padStart(2, '0');
+                const day = String(d.getDate()).padStart(2, '0');
+                const hours = String(d.getHours()).padStart(2, '0');
+                const mins = String(d.getMinutes()).padStart(2, '0');
+                return `${year}-${month}-${day} ${hours}:${mins}`;
+            } catch {
+                return '—';
+            }
+        }
+
+        function renderTable(users) {
+            const tbody = document.getElementById('usersTbody');
+            if (users.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; color:#64748B; padding:30px;">لا يوجد مستخدمون حتى الآن.</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = users.map(u => {
+                let badgeClass = 'badge-active';
+                let badgeText = 'VIP نشط ✓';
+
+                if (u.status === 'BANNED') {
+                    badgeClass = 'badge-banned';
+                    badgeText = '🚫 محظور';
+                } else if (u.isExpired || u.status === 'EXPIRED') {
+                    badgeClass = 'badge-expired';
+                    badgeText = '⚠️ منتهي';
+                } else if (u.status === 'ACTIVE_TRIAL') {
+                    badgeClass = 'badge-trial';
+                    badgeText = '⏳ تجربة مجانية';
+                } else if (!u.isVerified) {
+                    badgeClass = 'badge-banned';
+                    badgeText = 'في انتظار التأكيد';
+                }
+
+                                let remainingText = '';
+                if (u.plan === 'LIFETIME_VIP') {
+                    remainingText = '<span class="time-pill lifetime">♾️ دائم (VIP)</span>';
+                } else if (u.isExpired || u.status === 'EXPIRED') {
+                    remainingText = '<span class="time-pill expired">❌ منتهي</span>';
+                } else {
+                    const isVip = u.plan && u.plan.includes('VIP');
+                    const badgeClass = isVip ? 'vip' : (u.daysLeft <= 3 ? 'warning' : 'trial');
+                    const icon = isVip ? '👑' : '⏳';
+                    const subH = u.hoursLeft % 24;
+                    remainingText = `<span class="time-pill ${badgeClass}" title="إجمالي الساعات: ${u.hoursLeft} ساعة">${icon} <b>${u.daysLeft}</b> يوم : <b>${subH}</b> س</span>`;
+                }
+
+                const expiryDate = formatExpiryDate(u.expiresAt);
+                const regDate = u.registeredAt ? formatExpiryDate(u.registeredAt) : '—';
+                const lastLogin = u.lastLoginAt ? formatExpiryDate(u.lastLoginAt) : 'لم يسجل دخول بعد';
+                const isBanned = u.status === 'BANNED';
+
+                return `
+                    <tr class="user-row">
+                        <td>
+                            <div style="display:flex; align-items:center; gap:10px;">
+                                <button id="arrow-btn-${u.id}" class="btn-toggle-arrow" onclick="toggleDetails('${u.id}')" title="اضغط هنا لإظهار/إخفاء كلمة السر وكافة التفاصيل">
+                                    ▼
+                                </button>
+                                <div>
+                                    <b style="font-size:13.5px; color:#fff;">${u.username}</b><br>
+                                    <span style="font-size:11.5px; color:#94A3B8;">${u.email}</span>
+                                </div>
+                            </div>
+                        </td>
+                        <td class="cell-nowrap"><span class="hwid-text">${u.hwid}</span></td>
+                        <td class="cell-nowrap"><span class="badge ${badgeClass}">${badgeText}</span></td>
+                        <td class="cell-nowrap"><span style="font-size:12px; font-weight:bold; color:#CBD5E1;">${u.plan}</span></td>
+                        <td class="cell-nowrap">${remainingText}</td>
+                        <td class="cell-nowrap"><span class="date-badge">📅 ${expiryDate}</span></td>
+                        <td class="cell-nowrap">
+                            <div style="display:inline-flex; align-items:center; gap:3px; vertical-align:middle; margin-left:6px; background:#0B0C12; border:1px solid #2B3349; padding:2px 5px; border-radius:6px;">
+                                <input type="number" id="custom-days-${u.id}" placeholder="أيام" min="1" max="3650"
+                                       style="width:48px; background:transparent; border:none; color:#FFD700; font-weight:bold; font-size:12px; text-align:center; outline:none;"
+                                       onkeydown="if(event.key==='Enter') applyCustomDays('${u.id}')">
+                                <button class="btn-action btn-green" style="margin-left:0; padding:4px 8px; font-size:11px;" onclick="applyCustomDays('${u.id}')" title="تفعيل عدد الأيام لهذا المشترك">+ تفعيل</button>
+                            </div>
+                            <button class="btn-action" style="border-color:#00E5FF; color:#00E5FF;" onclick="handleAction('${u.id}', 'LIFETIME')" title="اشتراك دائم VIP">♾️ دائم</button>
+                            <button class="btn-action" onclick="handleAction('${u.id}', 'RESET_TRIAL')" title="تجديد 3 أيام تجربة">+3 تجربة</button>
+                            <button class="btn-action" style="${isBanned ? 'background:#0E291B; border-color:#00E676; color:#00E676; font-weight:bold;' : ''}" onclick="handleAction('${u.id}', 'BAN')" title="${isBanned ? 'فك حظر الحساب وجهازه' : 'حظر الحساب'}">
+                                ${isBanned ? '🟢 فك الحظر' : '🚫 حظر'}
+                            </button>
+                            <button class="btn-action btn-del" onclick="handleAction('${u.id}', 'DELETE')" title="حذف الحساب">🗑️</button>
+                        </td>
+                    </tr>
+                    <!-- EXPANDABLE DETAILS DRAWER -->
+                    <tr id="details-${u.id}" class="details-row" style="display:none;">
+                        <td colspan="7" class="details-drawer-td">
+                            <div class="details-drawer">
+                                <div class="drawer-header">
+                                    <span style="color:#38BDF8; font-weight:bold; font-size:13px;">🔍 تفاصيل حساب المشترك: <b>${u.username}</b></span>
+                                    <span style="font-size:11px; color:#64748B;">ID: ${u.id}</span>
+                                </div>
+                                <div class="details-grid">
+                                    <div class="detail-box">
+                                        <span class="d-label">🔑 كلمة السر (Password):</span>
+                                        <span class="d-val pwd">${u.password}</span>
+                                    </div>
+                                    <div class="detail-box">
+                                        <span class="d-label">💻 اسم الحاسوب (PC Device Name):</span>
+                                        <span class="d-val pc">${u.deviceName}</span>
+                                    </div>
+                                    <div class="detail-box">
+                                        <span class="d-label">🌐 عنوان IP المستخدم:</span>
+                                        <span class="d-val" style="font-family:monospace; color:#A78BFA;">${u.ip}</span>
+                                    </div>
+                                    <div class="detail-box">
+                                        <span class="d-label">📅 تاريخ ووقت التسجيل:</span>
+                                        <span class="d-val">${regDate}</span>
+                                    </div>
+                                    <div class="detail-box">
+                                        <span class="d-label">🕒 آخر تسجيل دخول للبرنامج:</span>
+                                        <span class="d-val" style="color:#38BDF8;">${lastLogin}</span>
+                                    </div>
+                                    <div class="detail-box">
+                                        <span class="d-label">✉️ حالة التحقق وتأكيد الإيميل:</span>
+                                        <span class="d-val" style="color:${u.isVerified ? '#00E676' : '#FF5252'}; font-weight:bold;">${u.isVerified ? 'تم التأكيد بنجاح ✓' : 'في انتظار التأكيد ⏳'}</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function renderBannedTable(list) {
+            const tbody = document.getElementById('bannedTbody');
+            if (list.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; color:#00E676; padding:24px; font-weight:bold;">🎉 لا توجد أي أجهزة محظورة حالياً! النظام سليم 100%.</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = list.map(item => {
+                const banDate = item.bannedAt ? new Date(item.bannedAt).toLocaleString('ar-EG', { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—';
+                const userInfo = item.associatedEmail 
+                    ? `<b style="color:#fff;">${item.associatedUsername || ''}</b><br><span style="font-size:11.5px; color:#38BDF8;">${item.associatedEmail}</span>` 
+                    : '<span style="color:#64748B;">غير مسجل / زائر</span>';
+
+                return `
+                    <tr style="background: rgba(255, 23, 68, 0.03);">
+                        <td><span class="hwid-text" style="color:#FF5252; font-weight:bold;">${item.hwid}</span></td>
+                        <td>
+                            <span style="background:#2A0E13; color:#FF8A80; border:1px solid #FF5252; padding:3px 8px; border-radius:5px; font-size:12px; font-weight:bold;">
+                                ⚠️ ${item.toolDetected}
+                            </span>
+                        </td>
+                        <td>${userInfo}</td>
+                        <td style="font-size:12px; color:#94A3B8;">${banDate}</td>
+                        <td style="font-family:monospace; color:#A78BFA; font-size:12px;">${item.ip}</td>
+                        <td>
+                            <button class="btn-action btn-green" style="background:#0E291B; border-color:#00E676; color:#00E676; padding:6px 14px; font-weight:bold;" onclick="unbanHwid('${item.hwid}')" title="فك الحظر عن هذا الجهاز فوراً">
+                                🟢 فك الحظر (Unban HWID)
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        async function unbanHwid(hwid) {
+            if (!confirm(`هل أنت متأكد من فك الحظر عن هذا الجهاز؟\n\nمعرف الجهاز: ${hwid}\n\nسيتمكن المستخدم فوراً من تشغيل البرنامج واستخدامه.`)) return;
+
+            try {
+                const res = await fetch('/api/admin/unban-hwid', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ pin: currentPin, hwid })
+                });
+                const data = await res.json();
+                if (data.success) {
+                    alert('✓ ' + data.message);
+                    refreshAll();
+                } else {
+                    alert(data.error || 'حدث خطأ أثناء فك الحظر.');
+                }
+            } catch (err) {
+                alert('فشل الاتصال بالخادم.');
+            }
+        }
+
+        function filterTable() {
+            const q = document.getElementById('searchInput').value.toLowerCase();
+            const filtered = allUsers.filter(u => 
+                u.username.toLowerCase().includes(q) || 
+                u.email.toLowerCase().includes(q) || 
+                u.hwid.toLowerCase().includes(q) ||
+                (u.password && u.password.toLowerCase().includes(q)) ||
+                (u.deviceName && u.deviceName.toLowerCase().includes(q))
+            );
+            renderTable(filtered);
+        }
+
+        function applyCustomDays(userId) {
+            const input = document.getElementById('custom-days-' + userId);
+            let days = input ? parseInt(input.value.trim()) : 0;
+            if (!days || isNaN(days) || days <= 0) {
+                const p = prompt("أدخل عدد الأيام التي تريد إضافتها لهذا المشترك (مثال: 7 أو 15 أو 30 أو 60):");
+                if (p && parseInt(p) > 0) {
+                    days = parseInt(p);
+                } else {
+                    return;
+                }
+            }
+            handleAction(userId, 'ADD_DAYS', days);
+        }
+    
+    async function handleAction(userId, action, days) {
+            if (action === 'DELETE' && !confirm('هل أنت متأكد من حذف هذا المستخدم نهائياً؟')) return;
+
+            try {
+                const res = await fetch('/api/admin/action', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ pin: currentPin, userId, action, days })
+                });
+                const data = await res.json();
+                if (data.success) {
+                    refreshAll();
+                } else {
+                    alert(data.error || 'حدث خطأ.');
+                }
+            } catch (err) {
+                alert('فشل الاتصال بالخادم.');
+            }
+        }
+    </script>
+</body>
+</html>

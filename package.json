@@ -1,0 +1,14 @@
+{
+  "name": "abu-amal-web",
+  "version": "1.0.0",
+  "description": "Abu Amal Performance V4 - ExitLag-style Licensing & Web Portal",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "express": "^4.21.1",
+    "nodemailer": "^6.9.16"
+  }
+}
