@@ -463,9 +463,14 @@ app.post('/api/login', (req, res) => {
 // ==================== AUTO-UPDATE & VERSION SYSTEM ====================
 let APP_VERSION_CONFIG = {
     latestVersion: "4.5.0",
-    downloadUrl: "https://github.com/simolive1/abuamal-booster/releases/latest/download/AboAmalBooster.exe",
-    changelog: "• تحسينات استقرار محرك التسريع\n• تثبيت الفريمات على 60 FPS\n• تحديث التوافق السحابي وسرعة الاستجابة"
+    downloadUrl: "https://github.com/simolive1/abuamal-booster/releases/latest/download/AbuAmalBooster_Setup_v4.5.0.exe",
+    changelog: "• محرك تسريع احترافي للألعاب وحماية ExitLag HWID\n• مثبت تلقائي عصري بنقرة واحدة بحجم 53 ميغابايت فقط\n• تشفير عالي وحماية كاملة"
 };
+
+// Direct Download Endpoint for Landing Page & Players
+app.get('/download', (req, res) => {
+    res.redirect(APP_VERSION_CONFIG.downloadUrl || "https://github.com/simolive1/abuamal-booster/releases/latest/download/AbuAmalBooster_Setup_v4.5.0.exe");
+});
 
 function compareVersions(v1, v2) {
     const p1 = (v1 || "0").replace(/^v/i, '').split('.').map(Number);
