@@ -395,12 +395,12 @@ app.post('/api/login', (req, res) => {
             });
         }
 
-        // Check ExitLag HWID Binding
+        // Check HWID Binding
         if (user.hwid !== hwid) {
             return res.status(403).json({ 
                 success: false, 
                 code: "HWID_MISMATCH", 
-                message: `⚠️ هذا الحساب مربوط بجهاز آخر (${user.hwid})! لا يمكن استخدام الحساب في جهاز مختلف (ExitLag Hardware Lock).` 
+                message: `⚠️ هذا الحساب مربوط بجهاز آخر (${user.hwid})! لا يمكن استخدام الحساب في جهاز مختلف (Hardware Lock).` 
             });
         }
 
@@ -464,7 +464,7 @@ app.post('/api/login', (req, res) => {
 let APP_VERSION_CONFIG = {
     latestVersion: "4.5.0",
     downloadUrl: "https://github.com/simolive1/abuamal-booster/releases/latest/download/AbuAmalBooster_Setup_v4.5.0.exe",
-    changelog: "• محرك تسريع احترافي للألعاب وحماية ExitLag HWID\n• مثبت تلقائي عصري بنقرة واحدة بحجم 53 ميغابايت فقط\n• تشفير عالي وحماية كاملة"
+    changelog: "• محرك تسريع احترافي للألعاب وحماية HWID المتقدمة\n• مثبت تلقائي عصري بنقرة واحدة بحجم 53 ميغابايت فقط\n• تشفير عالي وحماية كاملة"
 };
 
 // Direct Download Endpoint for Landing Page & Players
