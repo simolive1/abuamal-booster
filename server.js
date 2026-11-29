@@ -28,7 +28,49 @@ if (isVercel) {
     try { if (!fs.existsSync(TMP_DATA_DIR)) fs.mkdirSync(TMP_DATA_DIR, { recursive: true }); } catch {}
 }
 
-function loadBannedHwids() {
+const PUBLIC_DIR = path.join(__dirname, 'public');
+
+try { if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true }); } catch {}
+try { if (!fs.existsSync(PUBLIC_DIR)) fs.mkdirSync(PUBLIC_DIR, { recursive: true }); } catch {}
+
+// ==================== UPSTASH / VERCEL KV CLOUD STORAGE ====================
+const KV_REST_API_URL = process.env.KV_REST_API_URL 
+    || process.env.STORAGE_KV_REST_API_URL 
+    || process.env.STORAGE_REST_API_URL 
+    || process.env.UPSTASH_REDIS_REST_URL 
+    || process.env.UPSTASH_KV_REST_API_URL;
+
+const KV_REST_API_TOKEN = process.env.KV_REST_API_TOKEN 
+    || process.env.STORAGE_KV_REST_API_TOKEN 
+    || process.env.STORAGE_REST_API_TOKEN 
+    || process.env.UPSTASH_REDIS_REST_TOKEN 
+    || process.env.UPSTASH_KV_REST_API_TOKEN;
+
+async function kvCommand(...command) {
+    if (!KV_REST_API_URL || !KV_REST_API_TOKEN) return null;
+    try {
+        const resp = await fetch(KV_REST_API_URL, {
+            method: 'POST',
+            headers: {
+                'Authorization': `Bearer ${KV_REST_API_TOKEN}`,
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(command)
+        });
+        if (!resp.ok) {
+            console.error(`[KV] HTTP error: ${resp.status}`);
+            return null;
+        }
+        const data = await resp.json();
+        return data ? data.result : null;
+    } catch (err) {
+        console.error('[KV] Connection error:', err.message);
+        return null;
+    }
+}
+
+// Local Fallback Helpers
+function loadBannedHwidsLocal() {
     try {
         let filePath = BANNED_HWIDS_FILE;
         if (isVercel && fs.existsSync(TMP_BANNED_FILE)) filePath = TMP_BANNED_FILE;
@@ -38,7 +80,7 @@ function loadBannedHwids() {
     } catch { return []; }
 }
 
-function saveBannedHwids(list) {
+function saveBannedHwidsLocal(list) {
     try {
         fs.writeFileSync(BANNED_HWIDS_FILE, JSON.stringify(list, null, 2), 'utf8');
     } catch {
@@ -48,28 +90,7 @@ function saveBannedHwids(list) {
     }
 }
 
-function isHwidBlacklisted(hwid) {
-    if (!hwid) return false;
-    const list = loadBannedHwids();
-    return list.some(b => b.hwid === hwid.trim().toUpperCase());
-}
-const PUBLIC_DIR = path.join(__dirname, 'public');
-
-try {
-    if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
-} catch {}
-try {
-    if (!fs.existsSync(PUBLIC_DIR)) fs.mkdirSync(PUBLIC_DIR, { recursive: true });
-} catch {}
-
-// Middleware
-app.use(cors());
-app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
-app.use(express.static(PUBLIC_DIR));
-
-// Helper: Database operations
-function loadUsers() {
+function loadUsersLocal() {
     try {
         let filePath = USERS_FILE;
         if (isVercel && fs.existsSync(TMP_USERS_FILE)) filePath = TMP_USERS_FILE;
@@ -83,12 +104,71 @@ function loadUsers() {
     }
 }
 
-function saveUsers(users) {
+function saveUsersLocal(users) {
     try {
         fs.writeFileSync(USERS_FILE, JSON.stringify(users, null, 2), 'utf8');
     } catch {
         if (isVercel) {
             try { fs.writeFileSync(TMP_USERS_FILE, JSON.stringify(users, null, 2), 'utf8'); } catch {}
+        }
+    }
+}
+
+// Cloud-First Persistent Database Functions
+async function loadBannedHwids() {
+    if (KV_REST_API_URL && KV_REST_API_TOKEN) {
+        try {
+            const raw = await kvCommand('GET', 'banned_hwids');
+            if (raw) {
+                const parsed = typeof raw === 'string' ? JSON.parse(raw) : raw;
+                if (Array.isArray(parsed)) return parsed;
+            }
+        } catch (e) {
+            console.error('[KV] Error loading banned hwids:', e.message);
+        }
+    }
+    return loadBannedHwidsLocal();
+}
+
+async function saveBannedHwids(list) {
+    saveBannedHwidsLocal(list);
+    if (KV_REST_API_URL && KV_REST_API_TOKEN) {
+        try {
+            await kvCommand('SET', 'banned_hwids', JSON.stringify(list));
+        } catch (e) {
+            console.error('[KV] Error saving banned hwids:', e.message);
+        }
+    }
+}
+
+async function isHwidBlacklisted(hwid) {
+    if (!hwid) return false;
+    const list = await loadBannedHwids();
+    return list.some(b => b.hwid === hwid.trim().toUpperCase());
+}
+
+async function loadUsers() {
+    if (KV_REST_API_URL && KV_REST_API_TOKEN) {
+        try {
+            const raw = await kvCommand('GET', 'users');
+            if (raw) {
+                const parsed = typeof raw === 'string' ? JSON.parse(raw) : raw;
+                if (Array.isArray(parsed)) return parsed;
+            }
+        } catch (e) {
+            console.error('[KV] Error loading users:', e.message);
+        }
+    }
+    return loadUsersLocal();
+}
+
+async function saveUsers(users) {
+    saveUsersLocal(users);
+    if (KV_REST_API_URL && KV_REST_API_TOKEN) {
+        try {
+            await kvCommand('SET', 'users', JSON.stringify(users));
+        } catch (e) {
+            console.error('[KV] Error saving users:', e.message);
         }
     }
 }
@@ -100,6 +180,12 @@ function hashPassword(password) {
 function generateToken() {
     return crypto.randomBytes(24).toString('hex');
 }
+
+// Middleware
+app.use(cors());
+app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
+app.use(express.static(PUBLIC_DIR));
 
 // -------------------------------------------------------------
 // ROUTES (HTML Pages & APIs)
@@ -129,7 +215,7 @@ app.get('/admin', (req, res) => {
 });
 
 // 2. Register API
-app.post('/api/register', (req, res) => {
+app.post('/api/register', async (req, res) => {
     try {
         let { username, email, password, hwid, deviceName } = req.body;
         const clientIp = req.headers['x-forwarded-for'] || req.socket.remoteAddress || '127.0.0.1';
@@ -164,14 +250,14 @@ app.post('/api/register', (req, res) => {
             });
         }
 
-        const users = loadUsers();
-
         // Anti-Tamper Security: Check if hardware is permanently banned
-        if (isHwidBlacklisted(hwid)) {
+        if (await isHwidBlacklisted(hwid)) {
             return res.status(403).json({ 
                 error: "🚫 هذا الجهاز محظور نهائياً (Hardware Banned) بسبب محاولة سابقة لاستخدام برمجيات غير مصرح بها أو التلاعب بالبرنامج." 
             });
         }
+
+        const users = await loadUsers();
 
         // Check if HWID is already registered (ExitLag Strict Anti-Abuse)
         const hwidUser = users.find(u => u.hwid === hwid);
@@ -212,7 +298,7 @@ app.post('/api/register', (req, res) => {
         };
 
         users.push(newUser);
-        saveUsers(users);
+        await saveUsers(users);
 
         const verifyLink = `${req.protocol}://${req.get('host')}/verify?token=${verifyToken}`;
 
@@ -232,13 +318,13 @@ app.post('/api/register', (req, res) => {
 });
 
 // Anti-Tamper Report API (Called automatically by AboAmalBooster when attack tool detected)
-app.post('/api/report-tamper', (req, res) => {
+app.post('/api/report-tamper', async (req, res) => {
     try {
         let { hwid, toolDetected, email } = req.body;
         if (!hwid) return res.status(400).json({ error: "Missing HWID" });
         hwid = hwid.trim().toUpperCase();
 
-        const bannedList = loadBannedHwids();
+        const bannedList = await loadBannedHwids();
         if (!bannedList.some(b => b.hwid === hwid)) {
             bannedList.push({
                 hwid,
@@ -246,15 +332,15 @@ app.post('/api/report-tamper', (req, res) => {
                 bannedAt: new Date().toISOString(),
                 ip: req.headers['x-forwarded-for'] || req.socket.remoteAddress || "127.0.0.1"
             });
-            saveBannedHwids(bannedList);
+            await saveBannedHwids(bannedList);
         }
 
-        const users = loadUsers();
+        const users = await loadUsers();
         const user = users.find(u => u.hwid === hwid || (email && u.email === email.trim().toLowerCase()));
         if (user) {
             user.status = "BANNED";
             user.notes = "[حظر أمني تلقائي] تم كشف أداة تلاعب: " + (toolDetected || "Cheat Engine/Debugger") + " بتاريخ " + new Date().toLocaleString("ar-EG");
-            saveUsers(users);
+            await saveUsers(users);
         }
 
         console.log("🚨 [SECURITY ALERT] Permanent HWID Ban executed for " + hwid + " (Tool: " + (toolDetected || "Debugger") + ")");
@@ -265,13 +351,13 @@ app.post('/api/report-tamper', (req, res) => {
 });
 
 // 3. Email Verification Endpoint
-app.get('/verify', (req, res) => {
+app.get('/verify', async (req, res) => {
     const { token } = req.query;
     if (!token) {
         return res.status(400).send("رابط التفعيل غير صالح.");
     }
 
-    const users = loadUsers();
+    const users = await loadUsers();
     const user = users.find(u => u.verifyToken === token);
 
     if (!user) {
@@ -297,10 +383,9 @@ app.get('/verify', (req, res) => {
     user.isVerified = true;
     user.status = "ACTIVE_TRIAL";
     user.verifiedAt = new Date().toISOString();
-    // 3 Days = 72 hours
     const expiry = new Date(Date.now() + 3 * 24 * 60 * 60 * 1000);
     user.expiresAt = expiry.toISOString();
-    saveUsers(users);
+    await saveUsers(users);
 
     res.send(`
         <!DOCTYPE html>
@@ -342,7 +427,7 @@ app.get('/verify', (req, res) => {
 });
 
 // 4. Client Login API (Used by AboAmalBooster.exe)
-app.post('/api/login', (req, res) => {
+app.post('/api/login', async (req, res) => {
     try {
         let { email, password, hwid, deviceName } = req.body;
 
@@ -357,7 +442,7 @@ app.post('/api/login', (req, res) => {
         email = email.trim().toLowerCase();
         hwid = hwid.trim().toUpperCase();
 
-        const users = loadUsers();
+        const users = await loadUsers();
         const user = users.find(u => u.email === email);
 
         if (!user) {
@@ -386,8 +471,8 @@ app.post('/api/login', (req, res) => {
             });
         }
 
-                // Anti-Tamper Security: Check if hardware is permanently banned
-        if (isHwidBlacklisted(hwid)) {
+        // Anti-Tamper Security: Check if hardware is permanently banned
+        if (await isHwidBlacklisted(hwid)) {
             return res.status(403).json({ 
                 success: false, 
                 code: "HARDWARE_BANNED", 
@@ -415,11 +500,12 @@ app.post('/api/login', (req, res) => {
 
         // Check Expiration
         const now = Date.now();
-        const expiryTime = new Date(user.expiresAt).getTime();
+        const isLifetime = user.plan === "LIFETIME_VIP";
+        const expiryTime = user.expiresAt ? new Date(user.expiresAt).getTime() : 0;
 
-        if (now > expiryTime) {
+        if (!isLifetime && expiryTime > 0 && now > expiryTime) {
             user.status = "EXPIRED";
-            saveUsers(users);
+            await saveUsers(users);
 
             return res.status(403).json({ 
                 success: false, 
@@ -429,16 +515,16 @@ app.post('/api/login', (req, res) => {
         }
 
         // Calculate Remaining Time
-        const diffMs = expiryTime - now;
+        const diffMs = isLifetime ? (50 * 365 * 24 * 60 * 60 * 1000) : Math.max(0, expiryTime - now);
         const totalHours = Math.floor(diffMs / (1000 * 60 * 60));
         const daysLeft = Math.ceil(totalHours / 24);
 
-                if (deviceName && deviceName.trim()) {
+        if (deviceName && deviceName.trim()) {
             user.deviceName = deviceName.trim();
         }
         user.lastLoginIp = req.headers['x-forwarded-for'] || req.socket.remoteAddress || "127.0.0.1";
         user.lastLoginAt = new Date().toISOString();
-        saveUsers(users);
+        await saveUsers(users);
 
         res.json({
             success: true,
@@ -446,13 +532,11 @@ app.post('/api/login', (req, res) => {
             email: user.email,
             hwid: user.hwid,
             plan: user.plan,
-        expires_at: user.expiresAt,
-        is_lifetime: user.plan === "LIFETIME_VIP",
-            days_left: daysLeft,
-            hours_left: totalHours,
             expires_at: user.expiresAt,
-            status_badge: daysLeft > 1 ? `${daysLeft} أيام متبقية` : `${totalHours} ساعة متبقية`,
-            is_lifetime: user.plan === "LIFETIME_VIP"
+            is_lifetime: isLifetime,
+            days_left: isLifetime ? 9999 : daysLeft,
+            hours_left: isLifetime ? 99999 : totalHours,
+            status_badge: isLifetime ? "VIP دائم" : (daysLeft > 1 ? `${daysLeft} أيام متبقية` : `${totalHours} ساعة متبقية`)
         });
 
     } catch (err) {
@@ -510,17 +594,17 @@ app.post('/api/admin/set-version', (req, res) => {
 });
 
 // 5. Quick Status Check (Heartbeat & Live License Query)
-app.get('/api/check-status', (req, res) => {
+app.get('/api/check-status', async (req, res) => {
     let { email, hwid } = req.query;
     if (!hwid) return res.status(400).json({ valid: false, message: 'معرف الجهاز HWID مطلوب' });
     hwid = hwid.trim().toUpperCase();
 
     // 1. Is HWID blacklisted?
-    if (isHwidBlacklisted(hwid)) {
+    if (await isHwidBlacklisted(hwid)) {
         return res.json({ valid: false, banned: true, message: '🚫 هذا الجهاز محظور نهائياً (Hardware Banned).' });
     }
 
-    const users = loadUsers();
+    const users = await loadUsers();
     let user = null;
     if (email) {
         email = email.trim().toLowerCase();
@@ -561,10 +645,30 @@ app.get('/api/check-status', (req, res) => {
         email: user.email,
         plan: user.plan || "TRIAL_3_DAYS",
         expires_at: user.expiresAt,
-        days_left: isExpired ? 0 : daysLeft,
-        hours_left: isExpired ? 0 : totalHours,
+        days_left: isExpired ? 0 : (isLifetime ? 9999 : daysLeft),
+        hours_left: isExpired ? 0 : (isLifetime ? 99999 : totalHours),
         is_lifetime: isLifetime,
         message: isExpired ? "انتهت فترة الاشتراك لهذا الحساب." : "الاشتراك نشط وصالح."
+    });
+});
+
+app.get('/api/db-status', async (req, res) => {
+    let pingResult = null;
+    let kvAvailable = Boolean(KV_REST_API_URL && KV_REST_API_TOKEN);
+    if (kvAvailable) {
+        try {
+            pingResult = await kvCommand('PING');
+        } catch (e) {
+            pingResult = e.message;
+        }
+    }
+    const users = await loadUsers();
+    res.json({
+        status: "ok",
+        kvConfigured: kvAvailable,
+        kvPing: pingResult,
+        userCount: users.length,
+        storageMode: kvAvailable ? "UPSTASH_REDIS_CLOUD" : "LOCAL_FILE"
     });
 });
 
@@ -573,18 +677,20 @@ app.get('/api/check-status', (req, res) => {
 // -------------------------------------------------------------
 
 // List All Users
-app.get('/api/admin/users', (req, res) => {
+app.get('/api/admin/users', async (req, res) => {
     const pin = req.headers['x-admin-pin'] || req.query.pin;
     if (!checkAdminPin(pin)) {
         return res.status(403).json({ error: "رمز الدخول الإداري غير صحيح!" });
     }
 
-    const users = loadUsers().map(u => {
+    const rawUsers = await loadUsers();
+    const users = rawUsers.map(u => {
         const now = Date.now();
+        const isLifetime = u.plan === "LIFETIME_VIP";
         const expiryTime = u.expiresAt ? new Date(u.expiresAt).getTime() : 0;
-        const isExpired = expiryTime > 0 && now > expiryTime;
-        const totalHours = expiryTime > now ? Math.floor((expiryTime - now) / (1000 * 60 * 60)) : 0;
-        const daysLeft = Math.ceil(totalHours / 24);
+        const isExpired = !isLifetime && (expiryTime > 0 && now > expiryTime);
+        const totalHours = isLifetime ? 99999 : (expiryTime > now ? Math.floor((expiryTime - now) / (1000 * 60 * 60)) : 0);
+        const daysLeft = isLifetime ? 9999 : Math.ceil(totalHours / 24);
 
         return {
             id: u.id,
@@ -612,15 +718,16 @@ app.get('/api/admin/users', (req, res) => {
 });
 
 // Admin Actions: Add Days, Lifetime, Ban, Reset HWID, Delete
-app.post('/api/admin/action', (req, res) => {
+app.post('/api/admin/action', async (req, res) => {
     const { pin, userId, action, days } = req.body;
 
     if (!checkAdminPin(pin)) {
         return res.status(403).json({ error: "رمز الإدارة غير صحيح!" });
     }
 
-    const users = loadUsers();
-    const user = users.find(u => u.id === userId);
+    const users = await loadUsers();
+    // Match by ID, Email, or Username
+    const user = users.find(u => u.id === userId || u.email === userId || (u.username && u.username === userId));
 
     if (!user) {
         return res.status(404).json({ error: "المستخدم غير موجود!" });
@@ -628,7 +735,6 @@ app.post('/api/admin/action', (req, res) => {
 
     const now = Date.now();
     let currentExpiry = user.expiresAt ? new Date(user.expiresAt).getTime() : now;
-    // If already expired, or if previously lifetime (in far future), start adding from NOW!
     if (currentExpiry < now || currentExpiry > (now + 365 * 24 * 60 * 60 * 1000)) {
         currentExpiry = now;
     }
@@ -639,16 +745,17 @@ app.post('/api/admin/action', (req, res) => {
             const newExpiry = new Date(currentExpiry + addDays * 24 * 60 * 60 * 1000);
             user.expiresAt = newExpiry.toISOString();
             user.status = "ACTIVE_VIP";
+            user.isVerified = true;
             user.plan = addDays >= 365 ? "YEARLY_VIP" : "MONTHLY_VIP";
             user.notes = `تمت إضافة ${addDays} يوم بواسطة أبو أمل بتاريخ ${new Date().toLocaleDateString('ar-EG')}`;
             break;
         }
 
         case 'LIFETIME': {
-            // 50 years into the future
             const lifetime = new Date(now + 50 * 365 * 24 * 60 * 60 * 1000);
             user.expiresAt = lifetime.toISOString();
             user.status = "ACTIVE_VIP";
+            user.isVerified = true;
             user.plan = "LIFETIME_VIP";
             user.notes = "اشتراك دائم VIP من طرف أبو أمل";
             break;
@@ -658,6 +765,7 @@ app.post('/api/admin/action', (req, res) => {
             const trial3 = new Date(now + 3 * 24 * 60 * 60 * 1000);
             user.expiresAt = trial3.toISOString();
             user.status = "ACTIVE_TRIAL";
+            user.isVerified = true;
             user.plan = "TRIAL_3_DAYS";
             user.notes = "تم تجديد 3 أيام تجربة مجانية";
             break;
@@ -668,15 +776,15 @@ app.post('/api/admin/action', (req, res) => {
                 user.status = "ACTIVE_VIP";
                 user.notes = `تم فك الحظر الأمني بواسطة أبو أمل بتاريخ ${new Date().toLocaleDateString('ar-EG')}`;
                 if (user.hwid) {
-                    let bannedList = loadBannedHwids();
+                    let bannedList = await loadBannedHwids();
                     bannedList = bannedList.filter(b => b.hwid !== user.hwid);
-                    saveBannedHwids(bannedList);
+                    await saveBannedHwids(bannedList);
                 }
             } else {
                 user.status = "BANNED";
                 user.notes = `تم الحظر بواسطة أبو أمل بتاريخ ${new Date().toLocaleDateString('ar-EG')}`;
                 if (user.hwid) {
-                    let bannedList = loadBannedHwids();
+                    let bannedList = await loadBannedHwids();
                     if (!bannedList.some(b => b.hwid === user.hwid)) {
                         bannedList.push({
                             hwid: user.hwid,
@@ -684,7 +792,7 @@ app.post('/api/admin/action', (req, res) => {
                             bannedAt: new Date().toISOString(),
                             ip: user.lastLoginIp || user.ip || "127.0.0.1"
                         });
-                        saveBannedHwids(bannedList);
+                        await saveBannedHwids(bannedList);
                     }
                 }
             }
@@ -698,9 +806,11 @@ app.post('/api/admin/action', (req, res) => {
         }
 
         case 'DELETE': {
-            const idx = users.findIndex(u => u.id === userId);
-            users.splice(idx, 1);
-            saveUsers(users);
+            const idx = users.findIndex(u => u.id === user.id);
+            if (idx !== -1) {
+                users.splice(idx, 1);
+            }
+            await saveUsers(users);
             return res.json({ success: true, message: "تم حذف المستخدم بنجاح!" });
         }
 
@@ -708,19 +818,19 @@ app.post('/api/admin/action', (req, res) => {
             return res.status(400).json({ error: "إجراء غير معروف." });
     }
 
-    saveUsers(users);
+    await saveUsers(users);
     res.json({ success: true, message: "تم تحديث الحساب بنجاح!", user });
 });
 
 // 6. List Banned HWIDs (Admin Endpoint)
-app.get('/api/admin/banned-hwids', (req, res) => {
+app.get('/api/admin/banned-hwids', async (req, res) => {
     const pin = req.headers['x-admin-pin'] || req.query.pin;
     if (!checkAdminPin(pin)) {
         return res.status(403).json({ error: "رمز الدخول الإداري غير صحيح!" });
     }
 
-    const bannedList = loadBannedHwids();
-    const users = loadUsers();
+    const bannedList = await loadBannedHwids();
+    const users = await loadUsers();
 
     const enriched = bannedList.map(item => {
         const linkedUser = users.find(u => u.hwid === item.hwid);
@@ -739,7 +849,7 @@ app.get('/api/admin/banned-hwids', (req, res) => {
 });
 
 // 7. Unban HWID (Admin Endpoint)
-app.post('/api/admin/unban-hwid', (req, res) => {
+app.post('/api/admin/unban-hwid', async (req, res) => {
     const { pin, hwid } = req.body;
     if (!checkAdminPin(pin)) {
         return res.status(403).json({ error: "رمز الإدارة غير صحيح!" });
@@ -752,12 +862,12 @@ app.post('/api/admin/unban-hwid', (req, res) => {
     const targetHwid = hwid.trim().toUpperCase();
 
     // Remove from banned_hwids.json
-    let bannedList = loadBannedHwids();
+    let bannedList = await loadBannedHwids();
     bannedList = bannedList.filter(b => b.hwid !== targetHwid);
-    saveBannedHwids(bannedList);
+    await saveBannedHwids(bannedList);
 
     // Unban any users associated with this HWID
-    const users = loadUsers();
+    const users = await loadUsers();
     let changed = false;
     users.forEach(u => {
         if (u.hwid === targetHwid && u.status === "BANNED") {
@@ -766,7 +876,7 @@ app.post('/api/admin/unban-hwid', (req, res) => {
             changed = true;
         }
     });
-    if (changed) saveUsers(users);
+    if (changed) await saveUsers(users);
 
     console.log(`[ADMIN UNBAN] HWID ${targetHwid} was UNBANNED by administrator.`);
     res.json({ success: true, message: `تم فك الحظر عن الجهاز ${targetHwid} بنجاح!` });
