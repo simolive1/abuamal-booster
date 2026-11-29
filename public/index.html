@@ -3,29 +3,79 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>أبو أمل بوستر V4 | مسرّع أداء الألعاب الخارق وتصفير اللاغ</title>
+    <title>أبو أمل بوستر برو | مسرّع ألعاب الـ MMO وتصفير اللاغ 0ms</title>
+    <meta name="description" content="البرنامج العربي الأول لتسريع ألعاب Conquer Online والـ MMO، ثبات 60 فريم، استجابة 0ms، وتخفيف الحشود والحروب بنقرة واحدة.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Tajawal:wght@500;700;800;900&display=swap" rel="stylesheet">
     <style>
         :root {
-            --primary: #E61935;
-            --primary-hover: #FF1E40;
-            --accent: #00E676;
-            --accent-cyan: #38BDF8;
-            --bg-dark: #08090D;
-            --card-bg: #11121A;
-            --border: #202230;
+            --primary: #FF1744;
+            --primary-glow: rgba(255, 23, 68, 0.45);
+            --primary-hover: #FF5252;
+            --accent-green: #00E676;
+            --green-glow: rgba(0, 230, 118, 0.4);
+            --accent-cyan: #00F0FF;
+            --cyan-glow: rgba(0, 240, 255, 0.35);
+            --gold: #FFD700;
+            --gold-glow: rgba(255, 215, 0, 0.35);
+            
+            --bg-base: #06070B;
+            --bg-surface: #0C0F17;
+            --bg-card: rgba(16, 20, 32, 0.75);
+            --border: rgba(255, 255, 255, 0.08);
+            --border-hover: rgba(255, 255, 255, 0.2);
+            
             --text-main: #FFFFFF;
             --text-muted: #94A3B8;
+            --text-dim: #64748B;
         }
 
-        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Cairo', 'Tajawal', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
         body {
-            background-color: var(--bg-dark);
+            background-color: var(--bg-base);
             color: var(--text-main);
             line-height: 1.6;
             overflow-x: hidden;
             background-image: 
-                radial-gradient(circle at 10% 15%, rgba(230, 25, 53, 0.12) 0%, transparent 45%),
-                radial-gradient(circle at 90% 70%, rgba(0, 230, 118, 0.08) 0%, transparent 45%);
+                radial-gradient(circle at 15% 10%, rgba(255, 23, 68, 0.12) 0%, transparent 45%),
+                radial-gradient(circle at 85% 30%, rgba(0, 230, 118, 0.09) 0%, transparent 40%),
+                radial-gradient(circle at 50% 80%, rgba(0, 240, 255, 0.07) 0%, transparent 50%);
+            background-attachment: fixed;
+        }
+
+        /* Top Notification Bar */
+        .top-bar {
+            background: linear-gradient(90deg, rgba(255, 23, 68, 0.15) 0%, rgba(0, 230, 118, 0.15) 100%);
+            border-bottom: 1px solid var(--border);
+            padding: 9px 16px;
+            text-align: center;
+            font-size: 13.5px;
+            font-weight: 700;
+            color: #E2E8F0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+        .top-bar .pulse-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--accent-green);
+            box-shadow: 0 0 10px var(--accent-green);
+            animation: pulseDot 2s infinite;
+        }
+        @keyframes pulseDot {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.4; transform: scale(0.85); }
         }
 
         /* Navbar */
@@ -33,315 +83,1020 @@
             display: flex;
             justify-content: space-between;
             align-items: center;
-            padding: 20px 8%;
+            padding: 16px 8%;
+            background: rgba(10, 13, 20, 0.85);
+            backdrop-filter: blur(16px);
             border-bottom: 1px solid var(--border);
-            background: rgba(11, 12, 16, 0.85);
-            backdrop-filter: blur(12px);
             position: sticky;
             top: 0;
             z-index: 100;
         }
-        .logo-area { display: flex; align-items: center; gap: 12px; }
-        .logo-box {
-            background: #1F1014;
+        .logo-area {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            text-decoration: none;
+        }
+        .logo-badge {
+            background: rgba(255, 23, 68, 0.15);
             border: 1px solid var(--primary);
             color: var(--primary);
-            padding: 6px 12px;
-            border-radius: 8px;
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-size: 12px;
             font-weight: 900;
-            font-size: 13px;
+            letter-spacing: 0.5px;
+            box-shadow: 0 0 15px rgba(255, 23, 68, 0.2);
         }
-        .logo-title { font-size: 20px; font-weight: 900; letter-spacing: -0.5px; }
-        .logo-title span { color: var(--primary); }
+        .logo-title {
+            font-size: 22px;
+            font-weight: 900;
+            color: #fff;
+            letter-spacing: -0.5px;
+        }
+        .logo-title span {
+            color: var(--primary);
+        }
 
-        .nav-links { display: flex; gap: 24px; align-items: center; }
-        .nav-links a { color: var(--text-muted); text-decoration: none; font-size: 14px; font-weight: 600; transition: color 0.2s; }
-        .nav-links a:hover { color: #fff; }
-        .btn-nav {
-            background: var(--primary);
-            color: #fff !important;
-            padding: 9px 20px;
-            border-radius: 8px;
-            font-weight: 700 !important;
-            transition: all 0.2s ease;
+        .nav-links {
+            display: flex;
+            gap: 22px;
+            align-items: center;
         }
-        .btn-nav:hover { background: var(--primary-hover); transform: translateY(-2px); }
+        .nav-links a {
+            color: var(--text-muted);
+            text-decoration: none;
+            font-size: 14px;
+            font-weight: 700;
+            transition: all 0.25s ease;
+        }
+        .nav-links a:hover {
+            color: #fff;
+            text-shadow: 0 0 10px rgba(255, 255, 255, 0.5);
+        }
+        .btn-nav-download {
+            background: linear-gradient(135deg, #00E676 0%, #00B359 100%);
+            color: #06070B !important;
+            padding: 9px 18px;
+            border-radius: 8px;
+            font-weight: 900 !important;
+            box-shadow: 0 4px 18px var(--green-glow);
+            transition: all 0.25s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+        }
+        .btn-nav-download:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 24px var(--green-glow);
+        }
+        .btn-nav-trial {
+            background: linear-gradient(135deg, #FF1744 0%, #B3001E 100%);
+            color: #fff !important;
+            padding: 9px 18px;
+            border-radius: 8px;
+            font-weight: 900 !important;
+            box-shadow: 0 4px 18px var(--primary-glow);
+            transition: all 0.25s ease;
+        }
+        .btn-nav-trial:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 24px var(--primary-glow);
+        }
 
         /* Hero */
         .hero {
-            padding: 90px 8% 70px;
+            padding: 80px 8% 50px;
             text-align: center;
-            max-width: 950px;
+            max-width: 1050px;
             margin: 0 auto;
+            position: relative;
         }
-        .hero-badge {
+        .hero-pill {
             display: inline-flex;
             align-items: center;
-            gap: 8px;
-            background: rgba(230, 25, 53, 0.12);
-            border: 1px solid var(--primary);
-            color: #FF5252;
+            gap: 9px;
+            background: rgba(255, 23, 68, 0.1);
+            border: 1px solid rgba(255, 23, 68, 0.35);
             padding: 6px 18px;
             border-radius: 30px;
-            font-size: 13px;
+            font-size: 13.5px;
             font-weight: 800;
+            color: #FF8A80;
             margin-bottom: 24px;
+            box-shadow: 0 0 25px rgba(255, 23, 68, 0.2);
         }
         .hero h1 {
-            font-size: 46px;
+            font-size: 48px;
             font-weight: 900;
             line-height: 1.25;
-            margin-bottom: 20px;
-            color: #fff;
+            margin-bottom: 22px;
+            color: #FFFFFF;
         }
-        .hero h1 span {
+        .hero h1 .highlight-red {
             background: linear-gradient(135deg, #FF1744 0%, #FF5252 50%, #FF8A80 100%);
             -webkit-background-clip: text;
             -webkit-text-fill-color: transparent;
         }
-        .hero p {
-            font-size: 18px;
-            color: var(--text-muted);
-            margin-bottom: 35px;
-            line-height: 1.7;
+        .hero h1 .highlight-green {
+            background: linear-gradient(135deg, #00E676 0%, #69F0AE 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
         }
-        .hero-buttons {
+        .hero p {
+            font-size: 18.5px;
+            color: var(--text-muted);
+            line-height: 1.75;
+            margin-bottom: 38px;
+            max-width: 860px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        .hero-cta-group {
             display: flex;
             justify-content: center;
+            align-items: center;
             gap: 16px;
             flex-wrap: wrap;
+            margin-bottom: 35px;
         }
-        .btn-hero {
-            background: linear-gradient(135deg, #E61935 0%, #B3001E 100%);
-            color: #fff;
+        .btn-cta-main {
+            background: linear-gradient(135deg, #00E676 0%, #00B359 100%);
+            color: #06070B;
             padding: 16px 36px;
-            border-radius: 10px;
-            font-size: 16px;
+            border-radius: 12px;
+            font-size: 16.5px;
             font-weight: 900;
             text-decoration: none;
-            box-shadow: 0 10px 30px rgba(230, 25, 53, 0.4);
-            transition: all 0.2s ease;
+            box-shadow: 0 10px 30px var(--green-glow);
+            transition: all 0.3s ease;
             display: inline-flex;
             align-items: center;
             gap: 10px;
         }
-        .btn-hero:hover { transform: translateY(-3px); box-shadow: 0 14px 40px rgba(230, 25, 53, 0.6); }
-
-        .btn-secondary {
-            background: #141620;
-            border: 1.5px solid var(--border);
-            color: #E2E8F0;
-            padding: 16px 30px;
-            border-radius: 10px;
+        .btn-cta-main:hover {
+            transform: translateY(-3px) scale(1.02);
+            box-shadow: 0 15px 40px var(--green-glow);
+        }
+        .btn-cta-trial {
+            background: linear-gradient(135deg, #FF1744 0%, #B3001E 100%);
+            color: #fff;
+            padding: 16px 32px;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 900;
+            text-decoration: none;
+            box-shadow: 0 10px 30px var(--primary-glow);
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 9px;
+        }
+        .btn-cta-trial:hover {
+            transform: translateY(-3px) scale(1.02);
+            box-shadow: 0 15px 40px var(--primary-glow);
+        }
+        .btn-cta-whatsapp {
+            background: rgba(37, 211, 102, 0.12);
+            border: 1.5px solid #25D366;
+            color: #25D366;
+            padding: 16px 26px;
+            border-radius: 12px;
             font-size: 15px;
             font-weight: 800;
             text-decoration: none;
-            transition: all 0.2s ease;
+            transition: all 0.25s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
         }
-        .btn-secondary:hover { background: #1C1E2D; border-color: var(--accent-cyan); color: #fff; }
+        .btn-cta-whatsapp:hover {
+            background: #25D366;
+            color: #06070B;
+            box-shadow: 0 8px 25px rgba(37, 211, 102, 0.4);
+            transform: translateY(-2px);
+        }
 
-        /* Stats Bar */
-        .stats-bar {
-            margin: 40px auto 70px;
-            background: rgba(17, 18, 26, 0.7);
-            border: 1px solid var(--border);
-            border-radius: 16px;
-            padding: 24px 8%;
+        .trust-badges {
+            display: flex;
+            justify-content: center;
+            gap: 28px;
+            flex-wrap: wrap;
+            color: var(--text-dim);
+            font-size: 13.5px;
+            font-weight: 700;
+        }
+        .trust-badge-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .trust-badge-item span {
+            color: var(--accent-green);
+        }
+
+        /* Interactive App HUD Showcase */
+        .app-showcase-container {
+            max-width: 950px;
+            margin: 45px auto 80px;
+            padding: 0 4%;
+        }
+        .app-window {
+            background: rgba(12, 16, 26, 0.85);
+            border: 1.5px solid rgba(255, 23, 68, 0.3);
+            border-radius: 18px;
+            overflow: hidden;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.8), 0 0 40px rgba(255, 23, 68, 0.15);
+            backdrop-filter: blur(20px);
+            transition: border-color 0.3s;
+        }
+        .app-window-header {
+            background: rgba(20, 24, 38, 0.95);
+            padding: 12px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid var(--border);
+        }
+        .window-dots {
+            display: flex;
+            gap: 8px;
+        }
+        .window-dot {
+            width: 11px;
+            height: 11px;
+            border-radius: 50%;
+        }
+        .window-dot.red { background: #FF5F56; }
+        .window-dot.yellow { background: #FFBD2E; }
+        .window-dot.green { background: #27C93F; }
+        .window-title {
+            font-size: 13px;
+            font-weight: 800;
+            color: #94A3B8;
+            letter-spacing: 0.5px;
+        }
+        .window-live-tag {
+            font-size: 11px;
+            font-weight: 800;
+            background: rgba(0, 230, 118, 0.15);
+            color: var(--accent-green);
+            padding: 3px 10px;
+            border-radius: 12px;
+            border: 1px solid rgba(0, 230, 118, 0.3);
+        }
+
+        .hud-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-            gap: 20px;
-            text-align: center;
-            max-width: 1050px;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 16px;
+            padding: 24px;
+            background: rgba(8, 10, 16, 0.6);
         }
-        .stat-item h3 { font-size: 32px; font-weight: 900; color: var(--accent); }
-        .stat-item p { font-size: 13.5px; color: var(--text-muted); font-weight: 600; margin-top: 4px; }
+        .hud-card {
+            background: rgba(18, 23, 38, 0.7);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 20px 16px;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+        .hud-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: var(--accent-green);
+        }
+        .hud-card.red-top::before { background: var(--primary); }
+        .hud-card.cyan-top::before { background: var(--accent-cyan); }
+        .hud-card.gold-top::before { background: var(--gold); }
+        
+        .hud-val {
+            font-size: 34px;
+            font-weight: 900;
+            color: #fff;
+            margin-bottom: 4px;
+        }
+        .hud-val.green { color: var(--accent-green); text-shadow: 0 0 15px var(--green-glow); }
+        .hud-val.cyan { color: var(--accent-cyan); text-shadow: 0 0 15px var(--cyan-glow); }
+        .hud-val.red { color: #FF5252; text-shadow: 0 0 15px var(--primary-glow); }
+        .hud-val.gold { color: var(--gold); text-shadow: 0 0 15px var(--gold-glow); }
+        .hud-label {
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--text-muted);
+        }
 
-        /* Features */
-        .section { padding: 60px 8%; max-width: 1200px; margin: 0 auto; }
-        .section-header { text-align: center; margin-bottom: 50px; }
-        .section-tag { color: var(--primary); font-size: 13px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; }
-        .section-title { font-size: 32px; font-weight: 900; margin-top: 8px; color: #fff; }
+        .hud-status-strip {
+            padding: 16px 24px;
+            background: rgba(14, 18, 28, 0.9);
+            border-top: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 13.5px;
+            font-weight: 700;
+            color: #CBD5E1;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
 
+        /* Comparison Section */
+        .section {
+            padding: 70px 8%;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        .section-header {
+            text-align: center;
+            margin-bottom: 48px;
+        }
+        .section-tag {
+            color: var(--primary);
+            font-size: 13.5px;
+            font-weight: 900;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+            display: inline-block;
+            margin-bottom: 8px;
+        }
+        .section-title {
+            font-size: 36px;
+            font-weight: 900;
+            color: #FFFFFF;
+            line-height: 1.3;
+        }
+
+        .compare-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 24px;
+            margin-top: 20px;
+        }
+        .compare-box {
+            background: var(--bg-card);
+            border-radius: 18px;
+            padding: 34px 28px;
+            border: 1.5px solid var(--border);
+            backdrop-filter: blur(14px);
+            position: relative;
+        }
+        .compare-box.bad {
+            border-color: rgba(255, 23, 68, 0.3);
+            background: linear-gradient(180deg, rgba(255, 23, 68, 0.05) 0%, rgba(12, 15, 24, 0.8) 100%);
+        }
+        .compare-box.good {
+            border-color: rgba(0, 230, 118, 0.45);
+            background: linear-gradient(180deg, rgba(0, 230, 118, 0.06) 0%, rgba(12, 15, 24, 0.8) 100%);
+            box-shadow: 0 10px 40px rgba(0, 230, 118, 0.1);
+        }
+        .compare-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 24px;
+            padding-bottom: 16px;
+            border-bottom: 1px solid var(--border);
+        }
+        .compare-header h3 {
+            font-size: 20px;
+            font-weight: 900;
+        }
+        .compare-list {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+        .compare-list li {
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            font-size: 14.5px;
+            line-height: 1.6;
+        }
+        .compare-list.bad li span.icon {
+            color: #FF5252;
+            font-weight: 900;
+            font-size: 18px;
+        }
+        .compare-list.good li span.icon {
+            color: var(--accent-green);
+            font-weight: 900;
+            font-size: 18px;
+        }
+
+        /* Features Grid */
         .features-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
             gap: 24px;
         }
         .feature-card {
-            background: var(--card-bg);
-            border: 1px solid var(--border);
-            border-radius: 14px;
-            padding: 30px 24px;
+            background: var(--bg-card);
+            border: 1.5px solid var(--border);
+            border-radius: 16px;
+            padding: 32px 26px;
             transition: all 0.3s ease;
             position: relative;
+            backdrop-filter: blur(12px);
         }
         .feature-card:hover {
-            transform: translateY(-5px);
-            border-color: var(--primary);
-            box-shadow: 0 10px 30px rgba(230, 25, 53, 0.15);
+            transform: translateY(-6px);
+            border-color: rgba(255, 23, 68, 0.5);
+            box-shadow: 0 15px 35px rgba(255, 23, 68, 0.2);
         }
-        .feature-icon {
-            font-size: 36px;
+        .feature-icon-wrapper {
+            width: 58px;
+            height: 58px;
+            border-radius: 14px;
+            background: rgba(255, 23, 68, 0.1);
+            border: 1px solid rgba(255, 23, 68, 0.3);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 28px;
+            margin-bottom: 20px;
+        }
+        .feature-card:nth-child(2) .feature-icon-wrapper {
+            background: rgba(0, 230, 118, 0.1);
+            border-color: rgba(0, 230, 118, 0.3);
+        }
+        .feature-card:nth-child(3) .feature-icon-wrapper {
+            background: rgba(0, 240, 255, 0.1);
+            border-color: rgba(0, 240, 255, 0.3);
+        }
+        .feature-title {
+            font-size: 19px;
+            font-weight: 900;
+            color: #fff;
+            margin-bottom: 10px;
+        }
+        .feature-desc {
+            font-size: 14px;
+            color: var(--text-muted);
+            line-height: 1.7;
+        }
+
+        /* Testimonials */
+        .reviews-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 22px;
+        }
+        .review-card {
+            background: var(--bg-card);
+            border: 1.5px solid var(--border);
+            border-radius: 16px;
+            padding: 26px;
+            position: relative;
+        }
+        .review-stars {
+            color: var(--gold);
+            font-size: 16px;
+            margin-bottom: 12px;
+        }
+        .review-text {
+            font-size: 14.5px;
+            color: #CBD5E1;
+            line-height: 1.7;
             margin-bottom: 18px;
-            display: inline-block;
+            font-style: italic;
         }
-        .feature-title { font-size: 18px; font-weight: 800; margin-bottom: 10px; color: #fff; }
-        .feature-desc { font-size: 13.5px; color: var(--text-muted); line-height: 1.6; }
+        .reviewer-info {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .reviewer-avatar {
+            width: 42px;
+            height: 42px;
+            border-radius: 50%;
+            background: #1C2236;
+            border: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 900;
+            color: var(--accent-green);
+        }
+        .reviewer-meta b {
+            display: block;
+            font-size: 14px;
+            color: #fff;
+        }
+        .reviewer-meta span {
+            font-size: 12px;
+            color: var(--text-dim);
+        }
 
         /* Pricing Section */
         .pricing-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
             gap: 26px;
-            margin-top: 30px;
         }
         .pricing-card {
-            background: var(--card-bg);
+            background: var(--bg-card);
             border: 1.5px solid var(--border);
-            border-radius: 18px;
-            padding: 36px 28px;
+            border-radius: 20px;
+            padding: 38px 30px;
             text-align: center;
             position: relative;
             transition: all 0.3s ease;
+            backdrop-filter: blur(14px);
         }
-        .pricing-card.popular {
+        .pricing-card.featured {
             border-color: var(--primary);
-            box-shadow: 0 0 35px rgba(230, 25, 53, 0.2);
-            background: #141219;
+            box-shadow: 0 0 45px rgba(255, 23, 68, 0.25);
+            background: linear-gradient(180deg, rgba(255, 23, 68, 0.08) 0%, rgba(16, 20, 32, 0.9) 100%);
+            transform: scale(1.03);
         }
-        .badge-pop {
+        .pricing-ribbon {
             position: absolute;
-            top: -12px;
+            top: -13px;
             right: 50%;
             transform: translateX(50%);
-            background: var(--primary);
+            background: linear-gradient(135deg, #FF1744 0%, #B3001E 100%);
             color: #fff;
-            padding: 4px 14px;
+            padding: 4px 18px;
             border-radius: 20px;
-            font-size: 11px;
+            font-size: 11.5px;
+            font-weight: 900;
+            box-shadow: 0 4px 15px var(--primary-glow);
+        }
+        .plan-title {
+            font-size: 22px;
+            font-weight: 900;
+            color: #fff;
+            margin-bottom: 8px;
+        }
+        .plan-desc {
+            font-size: 13px;
+            color: var(--text-muted);
+            margin-bottom: 20px;
+        }
+        .plan-price-tag {
+            font-size: 38px;
+            font-weight: 900;
+            color: #fff;
+            margin-bottom: 24px;
+        }
+        .plan-price-tag span {
+            font-size: 15px;
+            color: var(--text-muted);
+            font-weight: 600;
+        }
+        .plan-benefits {
+            list-style: none;
+            text-align: right;
+            margin-bottom: 30px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            font-size: 14px;
+        }
+        .plan-benefits li {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: #CBD5E1;
+        }
+        .plan-benefits li span.check {
+            color: var(--accent-green);
             font-weight: 900;
         }
-        .plan-name { font-size: 20px; font-weight: 900; margin-bottom: 12px; color: #fff; }
-        .plan-price { font-size: 38px; font-weight: 900; color: #fff; margin-bottom: 18px; }
-        .plan-price span { font-size: 14px; color: var(--text-muted); font-weight: normal; }
-        .plan-features { list-style: none; text-align: right; margin: 24px 0; font-size: 13.5px; }
-        .plan-features li { padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,0.05); color: #CBD5E1; }
-        .plan-features li::before { content: "✓ "; color: var(--accent); font-weight: bold; margin-left: 6px; }
 
-        .btn-plan {
+        .btn-plan-action {
             display: block;
             width: 100%;
-            background: #1E202C;
+            padding: 15px;
+            border-radius: 10px;
+            font-size: 15px;
+            font-weight: 900;
+            text-decoration: none;
+            transition: all 0.25s ease;
+        }
+        .btn-plan-action.primary {
+            background: linear-gradient(135deg, #FF1744 0%, #B3001E 100%);
+            color: #fff;
+            box-shadow: 0 6px 20px var(--primary-glow);
+        }
+        .btn-plan-action.primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px var(--primary-glow);
+        }
+        .btn-plan-action.outline {
+            background: rgba(255, 255, 255, 0.05);
             border: 1px solid var(--border);
             color: #fff;
-            padding: 13px;
-            border-radius: 10px;
-            font-weight: 800;
-            font-size: 14px;
-            text-decoration: none;
-            transition: all 0.2s ease;
         }
-        .pricing-card.popular .btn-plan, .btn-plan:hover {
-            background: var(--primary);
-            border-color: var(--primary);
-            box-shadow: 0 6px 20px rgba(230, 25, 53, 0.35);
+        .btn-plan-action.outline:hover {
+            background: rgba(255, 255, 255, 0.1);
+            border-color: #fff;
+        }
+
+        .payment-methods-strip {
+            margin-top: 45px;
+            background: rgba(14, 18, 28, 0.7);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 20px 24px;
+            text-align: center;
+        }
+        .payment-methods-strip p {
+            font-size: 13px;
+            color: var(--text-muted);
+            font-weight: 700;
+            margin-bottom: 12px;
+        }
+        .payment-tags {
+            display: flex;
+            justify-content: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+        .pay-pill {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--border);
+            padding: 6px 14px;
+            border-radius: 8px;
+            font-size: 12.5px;
+            font-weight: 800;
+            color: #E2E8F0;
+        }
+
+        /* FAQ Section */
+        .faq-accordion {
+            max-width: 850px;
+            margin: 0 auto;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+        .faq-item {
+            background: var(--bg-card);
+            border: 1.5px solid var(--border);
+            border-radius: 12px;
+            overflow: hidden;
+            transition: border-color 0.25s;
+        }
+        .faq-question {
+            padding: 18px 22px;
+            font-size: 16px;
+            font-weight: 800;
+            color: #fff;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            user-select: none;
+        }
+        .faq-question:hover {
+            color: #FF5252;
+        }
+        .faq-answer {
+            padding: 0 22px 18px;
+            font-size: 14.5px;
+            color: var(--text-muted);
+            line-height: 1.7;
+            display: none;
+        }
+        .faq-item.active .faq-answer {
+            display: block;
+        }
+        .faq-item.active .faq-arrow {
+            transform: rotate(180deg);
+        }
+        .faq-arrow {
+            transition: transform 0.2s ease;
+        }
+
+        /* Final CTA Banner */
+        .final-cta-section {
+            padding: 60px 8% 80px;
+            max-width: 1100px;
+            margin: 0 auto;
+        }
+        .cta-banner-box {
+            background: linear-gradient(135deg, rgba(255, 23, 68, 0.15) 0%, rgba(12, 16, 26, 0.95) 50%, rgba(0, 230, 118, 0.15) 100%);
+            border: 2px solid rgba(255, 23, 68, 0.4);
+            border-radius: 24px;
+            padding: 55px 35px;
+            text-align: center;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.8), 0 0 50px rgba(255, 23, 68, 0.15);
+            position: relative;
+            overflow: hidden;
+        }
+        .cta-banner-box h2 {
+            font-size: 38px;
+            font-weight: 900;
+            color: #fff;
+            margin-bottom: 16px;
+        }
+        .cta-banner-box p {
+            font-size: 17px;
+            color: var(--text-muted);
+            max-width: 720px;
+            margin: 0 auto 35px;
+            line-height: 1.7;
         }
 
         /* Footer */
         footer {
-            background: #06070A;
+            background: #040508;
             border-top: 1px solid var(--border);
-            padding: 40px 8%;
+            padding: 45px 8%;
             text-align: center;
-            color: #64748B;
-            font-size: 13px;
-            margin-top: 80px;
+            color: var(--text-dim);
+            font-size: 13.5px;
         }
-        footer b { color: #fff; }
+        footer b {
+            color: #fff;
+        }
+        .footer-links {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            margin: 16px 0;
+            font-weight: 700;
+        }
+        .footer-links a {
+            color: var(--text-muted);
+            text-decoration: none;
+        }
+        .footer-links a:hover {
+            color: #fff;
+        }
+
+        /* Floating WhatsApp Button */
+        .floating-whatsapp {
+            position: fixed;
+            bottom: 24px;
+            left: 24px;
+            background: #25D366;
+            color: #fff;
+            width: 58px;
+            height: 58px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 30px;
+            box-shadow: 0 8px 30px rgba(37, 211, 102, 0.5);
+            z-index: 999;
+            text-decoration: none;
+            transition: all 0.3s ease;
+        }
+        .floating-whatsapp:hover {
+            transform: scale(1.1) translateY(-3px);
+            box-shadow: 0 12px 35px rgba(37, 211, 102, 0.7);
+        }
+
+        /* Responsive Mobile */
+        @media (max-width: 850px) {
+            .navbar { padding: 14px 5%; }
+            .nav-links a:not(.btn-nav-download):not(.btn-nav-trial) { display: none; }
+            .hero { padding: 60px 5% 40px; }
+            .hero h1 { font-size: 32px; }
+            .hero p { font-size: 16px; }
+            .hud-grid { grid-template-columns: repeat(2, 1fr); gap: 12px; padding: 16px; }
+            .compare-container { grid-template-columns: 1fr; }
+            .section { padding: 50px 5%; }
+            .section-title { font-size: 28px; }
+            .cta-banner-box { padding: 35px 20px; }
+            .cta-banner-box h2 { font-size: 26px; }
+            .pricing-card.featured { transform: none; }
+        }
     </style>
 </head>
 <body>
 
+    <!-- Top Announcement Bar -->
+    <div class="top-bar">
+        <div class="pulse-dot"></div>
+        <span>🔥 تحديث جديد ومحرك ديناميكي حي <b><span class="live-version-text">v4.5.1</span></b> متاح الآن! حمل نسختك وجرب مجاناً 3 أيام.</span>
+    </div>
+
     <!-- Header Navbar -->
     <nav class="navbar">
-        <div class="logo-area">
-            <div class="logo-box">V4.5 PRO</div>
+        <a href="/" class="logo-area">
+            <div class="logo-badge live-version-badge">V4.5.1 PRO</div>
             <div class="logo-title">أبو أمل <span>BOOSTER</span></div>
-        </div>
+        </a>
         <div class="nav-links">
-            <a href="#features">المميزات</a>
-            <a href="#pricing">الباقات والاشتراكات</a>
-            <a href="/download" style="background: linear-gradient(135deg, #00E676 0%, #00B359 100%); color: #000 !important; padding: 9px 20px; border-radius: 8px; font-weight: 800 !important; text-decoration: none; display: inline-flex; align-items: center; gap: 8px; box-shadow: 0 4px 15px rgba(0, 230, 118, 0.3);">📥 تحميل البرنامج</a>
-            <a href="/register" class="btn-nav">🚀 تجربة مجانية 3 أيام</a>
+            <a href="#features">المميزات الخارقة</a>
+            <a href="#comparison">مقارنة الأداء</a>
+            <a href="#pricing">الباقات والاشتراك</a>
+            <a href="#faq">الأسئلة الشائعة</a>
+            <a href="/download" class="btn-nav-download btn-download-link">
+                📥 تحميل البرنامج (<span class="live-version-text">v4.5.1</span>)
+            </a>
+            <a href="/register" class="btn-nav-trial">🚀 تجربة مجانية 3 أيام</a>
         </div>
     </nav>
 
     <!-- Hero Section -->
     <section class="hero">
-        <div class="hero-badge">⚡ محرك الأداء والتسريع الحصري (Abu Amal Engine Pro)</div>
-        <h1>وداعاً لتهنيج وتقطيع الألعاب <span>ثبات 60 فريم وسرعة استجابة 0ms</span></h1>
+        <div class="hero-pill">
+            <span>⚡</span> محرك تسريع ألعاب MMO الأول عربياً • Conquer Online Engine Pro
+        </div>
+        <h1>
+            ضاعف قوة حاسوبك وتخلص من <br>
+            <span class="highlight-red">لاغ وتقطيع الألعاب نهائياً</span> • <span class="highlight-green">ثبات 60 FPS واستجابة 0ms</span>
+        </h1>
         <p>
-            البرنامج العربي الأول المصمم بأحدث تقنيات الحقن والتحميل المسبق فائق السرعة لنواة الألعاب، مع إلغاء ثقل الحشود، المدن، وساحات الحروب نهائياً.
+            البرنامج العربي الاحترافي المصمم بأحدث تقنيات الحقن الديناميكي المباشر لنواة الألعاب، تصفير تأخير ضربات القتال، وتخفيف عتاد وأجنحة وهالات الحشود، مع حماية أمنية عتادية 100% بدون أي باند.
         </p>
-        <div class="hero-buttons">
-            <a href="/download" class="btn-hero" style="background: linear-gradient(135deg, #00E676 0%, #00B359 100%); color: #000; box-shadow: 0 10px 30px rgba(0, 230, 118, 0.4);">
-                📥 تحميل برنامج التثبيت (Setup v4.5.1)
+
+        <!-- CTA Buttons -->
+        <div class="hero-cta-group">
+            <a href="/download" class="btn-cta-main btn-download-link">
+                <span>📥</span> تحميل مثبت البرنامج (<span class="live-version-text">Setup v4.5.1</span>)
             </a>
-            <a href="/register" class="btn-hero" style="background: linear-gradient(135deg, #E61935 0%, #B3001E 100%);">
-                🎁 إنشاء حساب تجريبي (3 أيام مجاناً)
+            <a href="/register" class="btn-cta-trial">
+                <span>🎁</span> تفعيل 3 أيام تجربة مجانية
             </a>
-            <a href="#features" class="btn-secondary">
-                🔍 استكشف مميزات البرنامج
+            <a href="https://wa.me/212600000000?text=السلام%20عليكم%20أبو%20أمل%20بغيت%20نشترك%20فـ%20برنامج%20البوستر" target="_blank" class="btn-cta-whatsapp">
+                <span>💬</span> تواصل مع أبو أمل (واتساب)
             </a>
+        </div>
+
+        <!-- Trust Badges -->
+        <div class="trust-badges">
+            <div class="trust-badge-item"><span>✓</span> حماية عتادية مشفرة (HWID Lock)</div>
+            <div class="trust-badge-item"><span>✓</span> آمن 100% وخالي من الباند</div>
+            <div class="trust-badge-item"><span>✓</span> متوافق مع Windows 10 & 11</div>
+            <div class="trust-badge-item"><span>✓</span> تثبيت نظيف وحذف تلقائي للإصدارات القديمة</div>
         </div>
     </section>
 
-    <!-- Stats Bar -->
-    <div class="stats-bar">
-        <div class="stat-item">
-            <h3>0ms</h3>
-            <p>تأخير الاستجابة لضربات القتال</p>
-        </div>
-        <div class="stat-item">
-            <h3>+60 FPS</h3>
-            <p>ثبات الفريمات في الحشود والساحات</p>
-        </div>
-        <div class="stat-item">
-            <h3>100%</h3>
-            <p>حماية وربط بالعتاد (HWID Binding)</p>
-        </div>
-        <div class="stat-item">
-            <h3>3 أيام</h3>
-            <p>تجربة مجانية كاملة لكل حاسوب</p>
+    <!-- Interactive App HUD Showcase -->
+    <div class="app-showcase-container">
+        <div class="app-window">
+            <div class="app-window-header">
+                <div class="window-dots">
+                    <div class="window-dot red"></div>
+                    <div class="window-dot yellow"></div>
+                    <div class="window-dot green"></div>
+                </div>
+                <div class="window-title">أبو أمل بوستر برو — واجهة المحرك الديناميكي المتطور</div>
+                <div class="window-live-tag">🟢 متصل ومحمي بالسحابة</div>
+            </div>
+            <div class="hud-grid">
+                <div class="hud-card">
+                    <div class="hud-val green">0 ms</div>
+                    <div class="hud-label">تأخير استجابة الضربات (Latency)</div>
+                </div>
+                <div class="hud-card cyan-top">
+                    <div class="hud-val cyan">60 FPS</div>
+                    <div class="hud-label">ثبات الفريمات في الحشود والساحات</div>
+                </div>
+                <div class="hud-card gold-top">
+                    <div class="hud-val gold">1.8 GB</div>
+                    <div class="hud-label">ذاكرة عشوائية مفرغة تلقائياً (RAM)</div>
+                </div>
+                <div class="hud-card red-top">
+                    <div class="hud-val red">نشط 100%</div>
+                    <div class="hud-label">نظام العزل والنسخ الاحتياطي الذاتي</div>
+                </div>
+            </div>
+            <div class="hud-status-strip">
+                <div>🎮 اللعبة المستهدفة: <b>Conquer Online 2.0 (CO-Client)</b></div>
+                <div>🛡️ وضع الحماية: <b>HWID Military Shield</b></div>
+                <div>⚡ كاسر ضغط الساحات: <b style="color:var(--accent-green);">ON (مفعل بنجاح)</b></div>
+            </div>
         </div>
     </div>
 
-    <!-- Features Section -->
+    <!-- Live Performance Comparison -->
+    <section id="comparison" class="section">
+        <div class="section-header">
+            <div class="section-tag">الفارق الحقيقي على أرض المعركة</div>
+            <h2 class="section-title">تجربة اللعب قبل وبعد تشغيل أبو أمل بوستر</h2>
+        </div>
+        <div class="compare-container">
+            <!-- Bad Column -->
+            <div class="compare-box bad">
+                <div class="compare-header">
+                    <span style="font-size:28px;">❌</span>
+                    <h3 style="color:#FF5252;">بدون أبو أمل بوستر (المعاناة العادية)</h3>
+                </div>
+                <ul class="compare-list bad">
+                    <li><span class="icon">✗</span> هبوط كارثي في الفريمات (15 إلى 25 FPS) بمجرد دخول المدن المزدحمة.</li>
+                    <li><span class="icon">✗</span> تقطيع وتجميد الشاشة أثناء حروب النقابات (Guild War) ومسابقات الـ PK.</li>
+                    <li><span class="icon">✗</span> تأخير وثقل مزعج في إطلاق ضربات المهارات القتالية والقفز السريع.</li>
+                    <li><span class="icon">✗</span> بطء شديد وتشنج الحاسوب بسبب ثقل أجنحة وهالات وأسلحة الحشود.</li>
+                    <li><span class="icon">✗</span> امتلاء الذاكرة العشوائية (RAM Leak) والتسبب في خروج اللعبة المفاجئ (Crash).</li>
+                </ul>
+            </div>
+            <!-- Good Column -->
+            <div class="compare-box good">
+                <div class="compare-header">
+                    <span style="font-size:28px;">⚡</span>
+                    <h3 style="color:var(--accent-green);">مع أبو أمل بوستر برو (الاحتراف المطلق)</h3>
+                </div>
+                <ul class="compare-list good">
+                    <li><span class="icon">✓</span> ثبات حديدي عند 60 فريم حتى في أضخم التجمعات وساحات القتال التنافسية.</li>
+                    <li><span class="icon">✓</span> استجابة لحظية 0ms لضربات المهارات السريعة (Fast Skills) لتكون أسرع من خصمك.</li>
+                    <li><span class="icon">✓</span> محرك ديناميكي حي يخفف الأجنحة والهالات تلقائياً مع الحفاظ على جمالية عتادك.</li>
+                    <li><span class="icon">✓</span> إفراغ تلقائي مستمر للذاكرة المؤقتة لمنع أي كراش أو تهنيج طوال ساعات اللعب.</li>
+                    <li><span class="icon">✓</span> ربط مشفر بالعتاد (HWID) وتثبيت نظيف آمن 100% بدون أي مساس بحسابك.</li>
+                </ul>
+            </div>
+        </div>
+    </section>
+
+    <!-- Super Power Features -->
     <section id="features" class="section">
         <div class="section-header">
-            <div class="section-tag">قوة تقنية خارقة</div>
-            <h2 class="section-title">أهم مميزات أبو أمل بوستر V4</h2>
+            <div class="section-tag">ترسانة تقنية خارقة</div>
+            <h2 class="section-title">أقوى مميزات أبو أمل بوستر برو</h2>
         </div>
         <div class="features-grid">
             <div class="feature-card">
-                <div class="feature-icon">🛡️</div>
-                <h3 class="feature-title">كاسر ضغط الحشود والساحات</h3>
-                <p class="feature-desc">إلغاء التشنج وتجميد الشاشة عند دخول المدن المزدحمة وحروب النقابات والساحات التنافسية.</p>
+                <div class="feature-icon-wrapper">⚡</div>
+                <h3 class="feature-title">المحرك الديناميكي الحي 2026</h3>
+                <p class="feature-desc">تعديل مباشر في ذاكرة اللعبة بدون استبدال أو نسخ ملفات خارجية، مع عزل كامل لكل لعبة ونسخ احتياطي فوري ونظيف.</p>
             </div>
             <div class="feature-card">
-                <div class="feature-icon">⚡</div>
-                <h3 class="feature-title">انسيابية الانتقال والتجوال السريع</h3>
-                <p class="feature-desc">إلغاء التقطيع والوقوف المفاجئ للشاشة أثناء الركض السريع، التنقل بين البوابات، وخوض المعارك.</p>
+                <div class="feature-icon-wrapper">⚔️</div>
+                <h3 class="feature-title">تصفير تأخير المهارات 0ms</h3>
+                <p class="feature-desc">تجاوز بطء تنفيذ الهجمات والـ Fast Attack وحركات القتال لتنفيذ مهاراتك بسرعة خارقة تمنحك الأفضلية في الـ PK.</p>
             </div>
             <div class="feature-card">
-                <div class="feature-icon">⚔️</div>
-                <h3 class="feature-title">الاستجابة اللحظية لضربات القتال 0ms</h3>
-                <p class="feature-desc">تصفير التأخير الزمني لحركات الهجوم السريع والمؤثرات القتالية لتنفيذ المهارات بأعلى سرعة ممكنة.</p>
+                <div class="feature-icon-wrapper">🕊️</div>
+                <h3 class="feature-title">تسريع الأجنحة والهالات والأسلحة</h3>
+                <p class="feature-desc">إلغاء ثقل الرسومات والمؤثرات البصرية للأجنحة والعتاد النادر، واللعب بسلاسة مطلقة حتى وسط مئات اللاعبين.</p>
             </div>
             <div class="feature-card">
-                <div class="feature-icon">👥</div>
-                <h3 class="feature-title">مانع تشنج التقاء اللاعبين والعتاد</h3>
-                <p class="feature-desc">تجاوز بطء ظهور عتاد ودروع وأسلحة اللاعبين عند مباغتتهم لك في الشاشة لتفادي أي تقل مفاجئ.</p>
+                <div class="feature-icon-wrapper">🛡️</div>
+                <h3 class="feature-title">ربط العتاد الآمن (HWID Lock)</h3>
+                <p class="feature-desc">تشفير عسكري لحماية حاسوبك، ربط مشفر بالهاردوير، وحصانة تامة من أي كشف أو حظر من قبل حمايات الألعاب.</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon-wrapper">🧹</div>
+                <h3 class="feature-title">منظف الرام الذكي (RAM Purge)</h3>
+                <p class="feature-desc">مراقبة ذكية لذاكرة اللعبة وإفراغ الذاكرة غير المستخدمة بشكل دوري لمنع تهنيج أو خروج اللعبة المفاجئ.</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon-wrapper">🔄</div>
+                <h3 class="feature-title">تحديثات سحابية وتثبيت نظيف</h3>
+                <p class="feature-desc">نظام ذكي يحدث نفسه بنقرة واحدة من السحابة، يحذف الإصدارات القديمة تلقائياً ويثبت النسخة الجديدة نقية ومضبوطة.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Player Testimonials -->
+    <section class="section" style="padding-top: 30px;">
+        <div class="section-header">
+            <div class="section-tag">مجتمع الأبطال</div>
+            <h2 class="section-title">ماذا يقول لاعبو Conquer Online عن البرنامج؟</h2>
+        </div>
+        <div class="reviews-grid">
+            <div class="review-card">
+                <div class="review-stars">★★★★★</div>
+                <div class="review-text">
+                    "كنت ديما كنعاني فـ Guild War والساحات الكبيرة من اللاغ والدروب فريم، من نهار ركبت أبو أمل بوستر الفريمات لاصقة فـ 60 والضربات كيطيرو فالبلاصة!"
+                </div>
+                <div class="reviewer-info">
+                    <div class="reviewer-avatar">أ.ت</div>
+                    <div class="reviewer-meta">
+                        <b>أحمد التازي</b>
+                        <span>لاعب كونكر كلاسيك • سيرفر الفاتحين</span>
+                    </div>
+                </div>
+            </div>
+            <div class="review-card">
+                <div class="review-stars">★★★★★</div>
+                <div class="review-text">
+                    "أحسن استثمار درتو فـ البيسي ديالي! التاون كانت كتهنج ليا بزاف، دابا كنلعب وأنا مرتاح وبدون أي كراش، ودعم أبو أمل ديما فالمستوى."
+                </div>
+                <div class="reviewer-info">
+                    <div class="reviewer-avatar">ك.و</div>
+                    <div class="reviewer-meta">
+                        <b>كريم الوجدي</b>
+                        <span>لاعب Conquer الجيل الجديد</span>
+                    </div>
+                </div>
+            </div>
+            <div class="review-card">
+                <div class="review-stars">★★★★★</div>
+                <div class="review-text">
+                    "جربت 3 أيام تجربة مجانية وشفت الفرق بعيني، وفالبلاصة اشتركت فـ باقة VIP الدائم مدى الحياة. برنامج يستاهل كل درهم الصراحة!"
+                </div>
+                <div class="reviewer-info">
+                    <div class="reviewer-avatar">ي.م</div>
+                    <div class="reviewer-meta">
+                        <b>يوسف المراكشي</b>
+                        <span>مشترك VIP دائم</span>
+                    </div>
+                </div>
             </div>
         </div>
     </section>
@@ -349,81 +1104,197 @@
     <!-- Pricing Section -->
     <section id="pricing" class="section">
         <div class="section-header">
-            <div class="section-tag">باقات مرنة وتنافسية</div>
-            <h2 class="section-title">اختر الباقة المناسبة لك</h2>
+            <div class="section-tag">باقات شفافة وتنافسية</div>
+            <h2 class="section-title">اختر الباقة المناسبة لك وانطلق في القتال</h2>
         </div>
         <div class="pricing-grid">
-            <!-- Plan 1 -->
+            <!-- Trial -->
             <div class="pricing-card">
-                <div class="plan-name">التجربة المجانية</div>
-                <div class="plan-price">0$ <span>/ 3 أيام</span></div>
-                <ul class="plan-features">
-                    <li>3 أيام تجربة كاملة (72 ساعة)</li>
-                    <li>كافة مميزات التسريع الفائق</li>
-                    <li>ربط آمن بحاسوبك (Hardware ID Lock)</li>
-                    <li>تفعيل فوري عبر Gmail</li>
+                <div class="plan-title">التجربة المجانية</div>
+                <div class="plan-desc">جرب قوة البرنامج بنفسك قبل الاشتراك</div>
+                <div class="plan-price-tag">0 DH <span>/ 3 أيام كاملة</span></div>
+                <ul class="plan-benefits">
+                    <li><span class="check">✓</span> 72 ساعة تجربة مجانية كاملة</li>
+                    <li><span class="check">✓</span> كاسر ضغط الحشود والساحات</li>
+                    <li><span class="check">✓</span> تصفير تأخير الضربات 0ms</li>
+                    <li><span class="check">✓</span> تفعيل فوري بحسابك وبدون بطاقة</li>
                 </ul>
-                <a href="/register" class="btn-plan">تفعيل التجربة الآن</a>
+                <a href="/register" class="btn-plan-action outline">ابدأ التجربة المجانية الآن</a>
             </div>
 
-            <!-- Plan 2 -->
-            <div class="pricing-card popular">
-                <div class="badge-pop">الأكثر طلباً 🔥</div>
-                <div class="plan-name">اشتراك VIP شهري</div>
-                <div class="plan-price">شهر كامل <span>/ 30 يوم</span></div>
-                <ul class="plan-features">
-                    <li>30 يوماً من الأداء الفائق والسرعة</li>
-                    <li>دعم فني خاص من أبو أمل</li>
-                    <li>أولوية قصوى للمعالج والقرص والشبكة</li>
-                    <li>تحديثات مستمرة وتطوير المحرك</li>
+            <!-- Lifetime VIP -->
+            <div class="pricing-card featured">
+                <div class="pricing-ribbon">الأكثر طلباً وتوفيراً 🔥</div>
+                <div class="plan-title">اشتراك VIP الدائم</div>
+                <div class="plan-desc">دفعة واحدة وتفعيل رسمي لحاسوبك مدى الحياة</div>
+                <div class="plan-price-tag">Lifetime <span>/ مدى الحياة</span></div>
+                <ul class="plan-benefits">
+                    <li><span class="check">✓</span> تفعيل دائم لحاسوبك الشخصي مدى الحياة</li>
+                    <li><span class="check">✓</span> كافة التحديثات والتطويرات المستقبلية مجاناً</li>
+                    <li><span class="check">✓</span> أولوية قصوى وتسريع فائق لنواة الألعاب</li>
+                    <li><span class="check">✓</span> شارة العضوية الذهبية VIP الدائمة</li>
+                    <li><span class="check">✓</span> دعم فني خاص ومباشر مع أبو أمل عبر واتساب</li>
                 </ul>
-                <a href="/register" class="btn-plan">اشترك الآن مع أبو أمل</a>
+                <a href="https://wa.me/212600000000?text=السلام%20عليكم%20أبو%20أمل%20بغيت%20نشترك%20فـ%20باقة%20VIP%20الدائم%20مدى%20الحياة" target="_blank" class="btn-plan-action primary">
+                    طلب اشتراك VIP الدائم الآن ⚡
+                </a>
             </div>
 
-            <!-- Plan 3 -->
+            <!-- Monthly VIP -->
             <div class="pricing-card">
-                <div class="plan-name">اشتراك VIP دائم</div>
-                <div class="plan-price">Lifetime <span>/ مدى الحياة</span></div>
-                <ul class="plan-features">
-                    <li>تفعيل دائم لحاسوبك مدى الحياة</li>
-                    <li>كافة التحديثات المستقبلية مجاناً</li>
-                    <li>دعم VIP على مدار الساعة</li>
-                    <li>شارة العضوية الحصرية VIP</li>
+                <div class="plan-title">اشتراك VIP شهري</div>
+                <div class="plan-desc">مرونة كاملة لشهر كامل من الأداء الخارق</div>
+                <div class="plan-price-tag">شهر كامل <span>/ 30 يوماً</span></div>
+                <ul class="plan-benefits">
+                    <li><span class="check">✓</span> 30 يوماً من السرعة الفائقة وثبات 60 فريم</li>
+                    <li><span class="check">✓</span> دعم فني ومساعدة مباشرة للإعدادات</li>
+                    <li><span class="check">✓</span> إمكانية التجديد أو الترقية للـ VIP الدائم</li>
+                    <li><span class="check">✓</span> حماية عتادية مشفرة ضد أي كشف</li>
                 </ul>
-                <a href="/register" class="btn-plan">طلب الاشتراك الدائم</a>
+                <a href="https://wa.me/212600000000?text=السلام%20عليكم%20أبو%20أمل%20بغيت%20نشترك%20فـ%20باقة%20VIP%20الشهري" target="_blank" class="btn-plan-action outline">طلب اشتراك شهر VIP</a>
+            </div>
+        </div>
+
+        <!-- Payment Methods -->
+        <div class="payment-methods-strip">
+            <p>💳 وسائل الدفع المعتمدة محلياً ودولياً بتأكيد فوري:</p>
+            <div class="payment-tags">
+                <span class="pay-pill">🏦 CIH Bank</span>
+                <span class="pay-pill">🏦 التجاري وفا بنك (Attijariwafa)</span>
+                <span class="pay-pill">🏦 بريد بنك (Barid Bank)</span>
+                <span class="pay-pill">📍 كاش بلوس (Cash Plus)</span>
+                <span class="pay-pill">🅿️ PayPal</span>
+                <span class="pay-pill">🟡 Binance (USDT Crypto)</span>
+                <span class="pay-pill">💳 Visa / MasterCard</span>
             </div>
         </div>
     </section>
 
-    <!-- Download Banner Section -->
-    <section id="download" class="section" style="padding-top: 20px; padding-bottom: 70px;">
-        <div style="background: linear-gradient(135deg, rgba(20, 22, 32, 0.95) 0%, rgba(10, 11, 16, 0.95) 100%); border: 1.5px solid var(--border); border-radius: 20px; padding: 50px 30px; text-align: center; position: relative; overflow: hidden; box-shadow: 0 15px 40px rgba(0,0,0,0.5);">
-            <div style="font-size: 54px; margin-bottom: 16px;">🚀</div>
-            <h2 style="font-size: 34px; font-weight: 900; color: #fff; margin-bottom: 14px;">
-                جاهز لتجربة <span style="color: var(--accent);">أداء ألعاب خارق وتصفير اللاغ؟</span>
-            </h2>
-            <p style="color: var(--text-muted); font-size: 16px; margin-bottom: 30px; max-width: 650px; margin-left: auto; margin-right: auto; line-height: 1.7;">
-                حمل برنامج التثبيت الرسمي الآن، متوافق مع Windows 10 و Windows 11، تثبيت سريع بنقرة واحدة بحجم 53 ميغابايت فقط مع أيقونة على سطح المكتب.
+    <!-- FAQ Section -->
+    <section id="faq" class="section">
+        <div class="section-header">
+            <div class="section-tag">إجابات واضحة لجميع تساؤلاتك</div>
+            <h2 class="section-title">الأسئلة الأكثر شيوعاً (FAQ)</h2>
+        </div>
+        <div class="faq-accordion">
+            <div class="faq-item active">
+                <div class="faq-question">
+                    <span>هل البرنامج آمن 100% وما كاينش فيه أي خطر ديال الباند؟</span>
+                    <span class="faq-arrow">▼</span>
+                </div>
+                <div class="faq-answer">
+                    نعم، آمن 100% ومصمم بأعلى معايير التشفير العسكري. البرنامج لا يعدل على سيرفرات اللعبة أو يغير إحصائيات الشخصية، بل يعمل كمسرّع محلي (Client Optimization Engine) لتخفيف العبء الرسومي على كارت الشاشة والمعالج وذاكرة الرام داخل حاسوبك الشخصي.
+                </div>
+            </div>
+            <div class="faq-item">
+                <div class="faq-question">
+                    <span>كيفاش نفعل التجربة المجانية لمدة 3 أيام؟</span>
+                    <span class="faq-arrow">▼</span>
+                </div>
+                <div class="faq-answer">
+                    بسيطة جداً! حمل برنامج التثبيت وثبته على حاسوبك، ثم اضغط على زر "إنشاء حساب تجريبي" وسجل بإيميلك الرسمي (Gmail أو Yahoo أو Outlook). ستصلك رسالة تأكيد في بريدك، وبمجرد الضغط على رابط التأكيد ستحصل على 72 ساعة تجربة مجانية كاملة الميزات فوراً.
+                </div>
+            </div>
+            <div class="faq-item">
+                <div class="faq-question">
+                    <span>واش كيخدم على الأجهزة المتوسطة والضعيفة؟</span>
+                    <span class="faq-arrow">▼</span>
+                </div>
+                <div class="faq-answer">
+                    بالتأكيد! البرنامج مخصص بالدرجة الأولى لمساعدة أصحاب الحواسيب المتوسطة والضعيفة على لعب Conquer Online والـ MMO بسلاسة 60 فريم بدون الحاجة لشراء عتاد غالي الثمن، مع توافق كامل مع Windows 10 و Windows 11 بنواة 64-bit.
+                </div>
+            </div>
+            <div class="faq-item">
+                <div class="faq-question">
+                    <span>كيفاش كنتوصل باشتراك VIP الدائم بعد الدفع؟</span>
+                    <span class="faq-arrow">▼</span>
+                </div>
+                <div class="faq-answer">
+                    بعد اختيار وسيلة الدفع المناسبة لك والتواصل مع أبو أمل عبر الواتساب، يتم تفعيل حسابك ومعرف جهازك (HWID) في لوحة التحكم المركزية خلال أقل من دقيقة واحدة، لتصبح عضواً دائماً مدى الحياة مع فتح كامل التحديثات المستقبلية مجاناً.
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Final CTA Section -->
+    <section class="final-cta-section">
+        <div class="cta-banner-box">
+            <h2>جاهز لتدمير اللاغ واللعب بسلاسة 60 فريم؟ 🚀</h2>
+            <p>
+                انضم الآن لمئات اللاعبين واستمتع بحروب كونكر وساحات الـ PK باستجابة لحظية 0ms وبدون أي دروب فريم.
             </p>
-            <div style="display: flex; justify-content: center; gap: 16px; flex-wrap: wrap;">
-                <a href="/download" class="btn-hero" style="background: linear-gradient(135deg, #00E676 0%, #00B359 100%); color: #000; font-size: 17px; padding: 16px 40px; box-shadow: 0 10px 30px rgba(0, 230, 118, 0.45);">
-                    ⚡ تحميل أبو أمل بوستر الآن (Setup v4.5.1)
+            <div style="display:flex; justify-content:center; gap:16px; flex-wrap:wrap;">
+                <a href="/download" class="btn-cta-main btn-download-link" style="font-size:17px; padding:18px 42px;">
+                    ⚡ تحميل أبو أمل بوستر الآن (<span class="live-version-text">Setup v4.5.1</span>)
                 </a>
-                <a href="/register" class="btn-secondary" style="border-color: var(--primary); font-size: 15px; padding: 16px 30px;">
-                    🎁 احصل على تجربة 3 أيام مجاناً
+                <a href="/register" class="btn-cta-trial" style="font-size:16px; padding:18px 34px;">
+                    🎁 احصل على 3 أيام تجربة مجاناً
                 </a>
             </div>
-            <div style="margin-top: 24px; font-size: 13px; color: #64748B; font-weight: 600;">
-                حجم الملف: 53.6 MB • تثبيت تلقائي فائق السرعة • آمن ومشفر 100%
+            <div style="margin-top:24px; font-size:13.5px; color:#94A3B8; font-weight:700;">
+                حجم الملف: 53.6 MB • تثبيت تلقائي وحذف صامت للإصدارات السابقة • آمن ومشفر 100%
             </div>
         </div>
     </section>
 
     <!-- Footer -->
     <footer>
-        <p>جميع الحقوق محفوظة © 2026 <b>أبو أمل بوستر (Abu Amal Performance V4)</b></p>
-        <p style="margin-top:6px; font-size:12px;">مطور بأحدث معايير الأمان وربط الهاردوير الفريد (Hardware ID Binding).</p>
+        <div class="footer-links">
+            <a href="#features">المميزات</a>
+            <a href="#comparison">المقارنة</a>
+            <a href="#pricing">الباقات</a>
+            <a href="/download" class="btn-download-link">التحميل</a>
+            <a href="/register">التسجيل</a>
+            <a href="/admin">لوحة الإدارة</a>
+        </div>
+        <p>جميع الحقوق محفوظة © 2026 <b>أبو أمل بوستر برو (Abu Amal Performance V4)</b></p>
+        <p style="margin-top:6px; font-size:12.5px;">البرنامج العربي الاحترافي الرائد لتسريع وحماية ألعاب الـ MMO وربط الهاردوير الفريد (Hardware ID Binding).</p>
     </footer>
 
+    <!-- Floating WhatsApp -->
+    <a href="https://wa.me/212600000000?text=السلام%20عليكم%20أبو%20أمل%20بغيت%20نستفسر%20على%20برنامج%20البوستر" target="_blank" class="floating-whatsapp" title="تواصل مباشرة مع أبو أمل عبر واتساب">
+        💬
+    </a>
+
+    <!-- Live Version Auto-Sync Script -->
+    <script>
+        // 1. Fetch live version from Serverless API / Upstash KV automatically
+        async function fetchLiveVersion() {
+            try {
+                const res = await fetch('/api/check-update');
+                if (res.ok) {
+                    const data = await res.json();
+                    if (data && data.latestVersion) {
+                        const ver = 'v' + data.latestVersion.replace(/^v/i, '');
+                        // Update all version texts across the page
+                        document.querySelectorAll('.live-version-text').forEach(el => {
+                            el.textContent = ver;
+                        });
+                        // Update version badges
+                        document.querySelectorAll('.live-version-badge').forEach(el => {
+                            el.textContent = ver.toUpperCase() + ' PRO';
+                        });
+                        // Update page title
+                        document.title = `أبو أمل بوستر برو ${ver} | مسرّع ألعاب الـ MMO وتصفير اللاغ 0ms`;
+                    }
+                }
+            } catch (err) {
+                console.log('[Auto-Version] Fallback active:', err);
+            }
+        }
+
+        // 2. FAQ Accordion Handler
+        document.querySelectorAll('.faq-question').forEach(q => {
+            q.addEventListener('click', () => {
+                const item = q.parentElement;
+                const wasActive = item.classList.contains('active');
+                document.querySelectorAll('.faq-item').forEach(i => i.classList.remove('active'));
+                if (!wasActive) item.classList.add('active');
+            });
+        });
+
+        // Run on DOM loaded
+        document.addEventListener('DOMContentLoaded', fetchLiveVersion);
+    </script>
 </body>
 </html>

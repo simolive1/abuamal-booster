@@ -551,9 +551,36 @@ let APP_VERSION_CONFIG = {
     changelog: "• تحديث v4.5.1: محرك تعديل حي ديناميكي 100% بدون نسخ ملفات خارجية\n• نظام حماية ونسخ احتياطي معزول لكل لعبة على حدة (Isolated Per-Game Backup)\n• دعم تسريع الأجنحة والأسلحة والهالات مع استعادة فورية نظيفة\n• تشفير عالي وحماية كاملة"
 };
 
+async function loadVersionConfig() {
+    if (KV_REST_API_URL && KV_REST_API_TOKEN) {
+        try {
+            const raw = await kvCommand('GET', 'app_version_config');
+            if (raw) {
+                const parsed = typeof raw === 'string' ? JSON.parse(raw) : raw;
+                if (parsed && parsed.latestVersion) return { ...APP_VERSION_CONFIG, ...parsed };
+            }
+        } catch (e) {
+            console.error('[KV] Error loading version config:', e.message);
+        }
+    }
+    return APP_VERSION_CONFIG;
+}
+
+async function saveVersionConfig(cfg) {
+    APP_VERSION_CONFIG = cfg;
+    if (KV_REST_API_URL && KV_REST_API_TOKEN) {
+        try {
+            await kvCommand('SET', 'app_version_config', JSON.stringify(cfg));
+        } catch (e) {
+            console.error('[KV] Error saving version config:', e.message);
+        }
+    }
+}
+
 // Direct Download Endpoint for Landing Page & Players
-app.get('/download', (req, res) => {
-    res.redirect(APP_VERSION_CONFIG.downloadUrl || "https://github.com/simolive1/abuamal-booster/releases/latest/download/AbuAmalBooster_Setup_v4.5.1.exe");
+app.get('/download', async (req, res) => {
+    const cfg = await loadVersionConfig();
+    res.redirect(cfg.downloadUrl || "https://github.com/simolive1/abuamal-booster/releases/latest/download/AbuAmalBooster_Setup_v4.5.1.exe");
 });
 
 function compareVersions(v1, v2) {
@@ -568,29 +595,32 @@ function compareVersions(v1, v2) {
     return 0;
 }
 
-app.get('/api/check-update', (req, res) => {
+app.get('/api/check-update', async (req, res) => {
     const clientVersion = req.query.version || "4.5.0";
-    const hasUpdate = compareVersions(APP_VERSION_CONFIG.latestVersion, clientVersion) > 0;
+    const cfg = await loadVersionConfig();
+    const hasUpdate = compareVersions(cfg.latestVersion, clientVersion) > 0;
     res.json({
         hasUpdate,
         currentVersion: clientVersion,
-        latestVersion: APP_VERSION_CONFIG.latestVersion,
-        downloadUrl: APP_VERSION_CONFIG.downloadUrl,
-        changelog: APP_VERSION_CONFIG.changelog
+        latestVersion: cfg.latestVersion,
+        downloadUrl: cfg.downloadUrl,
+        changelog: cfg.changelog
     });
 });
 
-app.post('/api/admin/set-version', (req, res) => {
+app.post('/api/admin/set-version', async (req, res) => {
     const { pin, version, downloadUrl, changelog } = req.body;
     if (!checkAdminPin(pin)) {
         return res.status(403).json({ error: "رمز الإدارة غير صحيح!" });
     }
-    if (version) APP_VERSION_CONFIG.latestVersion = version.trim();
-    if (downloadUrl) APP_VERSION_CONFIG.downloadUrl = downloadUrl.trim();
-    if (changelog) APP_VERSION_CONFIG.changelog = changelog.trim();
+    const cfg = await loadVersionConfig();
+    if (version) cfg.latestVersion = version.trim();
+    if (downloadUrl) cfg.downloadUrl = downloadUrl.trim();
+    if (changelog) cfg.changelog = changelog.trim();
 
-    console.log(`[UPDATE CONFIG] Version updated to ${APP_VERSION_CONFIG.latestVersion}`);
-    res.json({ success: true, config: APP_VERSION_CONFIG });
+    await saveVersionConfig(cfg);
+    console.log(`[UPDATE CONFIG] Version updated to ${cfg.latestVersion} and saved to Cloud KV`);
+    res.json({ success: true, config: cfg });
 });
 
 // 5. Quick Status Check (Heartbeat & Live License Query)
