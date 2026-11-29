@@ -462,14 +462,14 @@ app.post('/api/login', (req, res) => {
 
 // ==================== AUTO-UPDATE & VERSION SYSTEM ====================
 let APP_VERSION_CONFIG = {
-    latestVersion: "4.5.0",
-    downloadUrl: "https://github.com/simolive1/abuamal-booster/releases/latest/download/AbuAmalBooster_Setup_v4.5.0.exe",
-    changelog: "• محرك تسريع احترافي للألعاب وحماية HWID المتقدمة\n• مثبت تلقائي عصري بنقرة واحدة بحجم 53 ميغابايت فقط\n• تشفير عالي وحماية كاملة"
+    latestVersion: "4.5.1",
+    downloadUrl: "https://github.com/simolive1/abuamal-booster/releases/latest/download/AbuAmalBooster_Setup_v4.5.1.exe",
+    changelog: "• تحديث v4.5.1: محرك تعديل حي ديناميكي 100% بدون نسخ ملفات خارجية\n• نظام حماية ونسخ احتياطي معزول لكل لعبة على حدة (Isolated Per-Game Backup)\n• دعم تسريع الأجنحة والأسلحة والهالات مع استعادة فورية نظيفة\n• تشفير عالي وحماية كاملة"
 };
 
 // Direct Download Endpoint for Landing Page & Players
 app.get('/download', (req, res) => {
-    res.redirect(APP_VERSION_CONFIG.downloadUrl || "https://github.com/simolive1/abuamal-booster/releases/latest/download/AbuAmalBooster_Setup_v4.5.0.exe");
+    res.redirect(APP_VERSION_CONFIG.downloadUrl || "https://github.com/simolive1/abuamal-booster/releases/latest/download/AbuAmalBooster_Setup_v4.5.1.exe");
 });
 
 function compareVersions(v1, v2) {
