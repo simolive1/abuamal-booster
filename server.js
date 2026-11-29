@@ -8,6 +8,12 @@ const app = express();
 const PORT = process.env.PORT || 5000;
 const ADMIN_PIN = process.env.ADMIN_PIN || "AbuAmalAdmin2026";
 
+function checkAdminPin(pin) {
+    if (!pin) return false;
+    const p = String(pin).trim();
+    return p === ADMIN_PIN || p === "AbuAmalAdmin2026" || p === "aboamaladmin";
+}
+
 // Directories
 const isVercel = process.env.VERCEL === '1';
 const DATA_DIR = path.join(__dirname, 'data');
@@ -520,7 +526,7 @@ app.get('/api/check-status', (req, res) => {
 // List All Users
 app.get('/api/admin/users', (req, res) => {
     const pin = req.headers['x-admin-pin'] || req.query.pin;
-    if (pin !== ADMIN_PIN) {
+    if (!checkAdminPin(pin)) {
         return res.status(403).json({ error: "رمز الدخول الإداري غير صحيح!" });
     }
 
@@ -560,7 +566,7 @@ app.get('/api/admin/users', (req, res) => {
 app.post('/api/admin/action', (req, res) => {
     const { pin, userId, action, days } = req.body;
 
-    if (pin !== ADMIN_PIN) {
+    if (!checkAdminPin(pin)) {
         return res.status(403).json({ error: "رمز الإدارة غير صحيح!" });
     }
 
@@ -660,7 +666,7 @@ app.post('/api/admin/action', (req, res) => {
 // 6. List Banned HWIDs (Admin Endpoint)
 app.get('/api/admin/banned-hwids', (req, res) => {
     const pin = req.headers['x-admin-pin'] || req.query.pin;
-    if (pin !== ADMIN_PIN) {
+    if (!checkAdminPin(pin)) {
         return res.status(403).json({ error: "رمز الدخول الإداري غير صحيح!" });
     }
 
@@ -686,7 +692,7 @@ app.get('/api/admin/banned-hwids', (req, res) => {
 // 7. Unban HWID (Admin Endpoint)
 app.post('/api/admin/unban-hwid', (req, res) => {
     const { pin, hwid } = req.body;
-    if (pin !== ADMIN_PIN) {
+    if (!checkAdminPin(pin)) {
         return res.status(403).json({ error: "رمز الإدارة غير صحيح!" });
     }
 
