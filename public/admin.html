@@ -274,6 +274,21 @@
             </div>
         </div>
 
+        <!-- AUTO-UPDATE MANAGEMENT BAR -->
+        <div style="background:#0D111A; border:1px solid #1E293B; border-radius:12px; padding:14px 20px; margin-bottom:20px; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px;">
+            <div style="display:flex; align-items:center; gap:12px;">
+                <span style="font-size:20px;">🚀</span>
+                <div>
+                    <b style="color:#38BDF8; font-size:13.5px;">التحكم في التحديث التلقائي للبرنامج (Auto-Updater):</b><br>
+                    <span style="font-size:11.5px; color:#94A3B8;">الإصدار الحالي المنشور للجميع: <span id="currentLiveVer" style="color:#00E676; font-weight:bold;">v4.5.0</span></span>
+                </div>
+            </div>
+            <div style="display:flex; align-items:center; gap:8px;">
+                <input type="text" id="newVersionInput" placeholder="مثال: 4.6.0" style="width:110px; background:#07090E; border:1px solid #334155; color:#FFD700; font-weight:bold; padding:6px 10px; border-radius:6px; font-size:12px; text-align:center; outline:none;">
+                <button class="btn-action btn-green" onclick="publishNewVersion()" style="padding:6px 14px; font-weight:bold;" title="إرسال إشعار التحديث التلقائي لجميع مستخدمي البرنامج">+ نشر هذا الإصدار كـ تحديث ⚡</button>
+            </div>
+        </div>
+
         <!-- USERS SECTION -->
         <div style="margin-bottom: 14px; display:flex; justify-content:space-between; align-items:center;">
             <h3 style="color:#FFF; font-size:17px; font-weight:bold;">👤 قائمة المشتركين والمستخدمين</h3>
@@ -364,6 +379,7 @@
         function refreshAll() {
             fetchUsers();
             fetchBannedHwids();
+            fetchCurrentVersion();
         }
 
         async function fetchUsers() {
@@ -646,6 +662,47 @@
                     alert(data.error || 'حدث خطأ.');
                 }
             } catch (err) {
+                alert('فشل الاتصال بالخادم.');
+            }
+        }
+        async function fetchCurrentVersion() {
+            try {
+                const res = await fetch('/api/check-update');
+                const data = await res.json();
+                if (data && data.latestVersion) {
+                    const el = document.getElementById('currentLiveVer');
+                    if (el) el.innerText = 'v' + data.latestVersion;
+                }
+            } catch {}
+        }
+
+        async function publishNewVersion() {
+            const input = document.getElementById('newVersionInput');
+            if (!input) return;
+            const newVer = input.value.trim().replace(/^v/i, '');
+            if (!newVer) {
+                alert('يرجى إدخال رقم الإصدار الجديد أولاً (مثال: 4.6.0 أو 5.0.0)');
+                input.focus();
+                return;
+            }
+
+            if (!confirm(`هل أنت متأكد من نشر الإصدار (v${newVer}) كـ تحديث جديد لجميع مستخدمي البرنامج؟\n\nبمجرد النشر، سيظهر إشعار التحديث الفوري لجميع المشتركين عند فتح البرنامج.`)) return;
+
+            try {
+                const res = await fetch('/api/admin/set-version', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ pin: currentPin, version: newVer })
+                });
+                const data = await res.json();
+                if (data.success) {
+                    alert(`✓ تم بنجاح! تم نشر الإصدار v${newVer} وأصبح متاحاً للتحديث التلقائي.`);
+                    input.value = '';
+                    fetchCurrentVersion();
+                } else {
+                    alert(data.error || 'حدث خطأ.');
+                }
+            } catch {
                 alert('فشل الاتصال بالخادم.');
             }
         }

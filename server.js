@@ -460,6 +460,50 @@ app.post('/api/login', (req, res) => {
     }
 });
 
+// ==================== AUTO-UPDATE & VERSION SYSTEM ====================
+let APP_VERSION_CONFIG = {
+    latestVersion: "4.5.0",
+    downloadUrl: "https://github.com/simolive1/abuamal-booster/releases/latest/download/AboAmalBooster.exe",
+    changelog: "• تحسينات استقرار محرك التسريع\n• تثبيت الفريمات على 60 FPS\n• تحديث التوافق السحابي وسرعة الاستجابة"
+};
+
+function compareVersions(v1, v2) {
+    const p1 = (v1 || "0").replace(/^v/i, '').split('.').map(Number);
+    const p2 = (v2 || "0").replace(/^v/i, '').split('.').map(Number);
+    for (let i = 0; i < Math.max(p1.length, p2.length); i++) {
+        const n1 = p1[i] || 0;
+        const n2 = p2[i] || 0;
+        if (n1 > n2) return 1;
+        if (n1 < n2) return -1;
+    }
+    return 0;
+}
+
+app.get('/api/check-update', (req, res) => {
+    const clientVersion = req.query.version || "4.5.0";
+    const hasUpdate = compareVersions(APP_VERSION_CONFIG.latestVersion, clientVersion) > 0;
+    res.json({
+        hasUpdate,
+        currentVersion: clientVersion,
+        latestVersion: APP_VERSION_CONFIG.latestVersion,
+        downloadUrl: APP_VERSION_CONFIG.downloadUrl,
+        changelog: APP_VERSION_CONFIG.changelog
+    });
+});
+
+app.post('/api/admin/set-version', (req, res) => {
+    const { pin, version, downloadUrl, changelog } = req.body;
+    if (!checkAdminPin(pin)) {
+        return res.status(403).json({ error: "رمز الإدارة غير صحيح!" });
+    }
+    if (version) APP_VERSION_CONFIG.latestVersion = version.trim();
+    if (downloadUrl) APP_VERSION_CONFIG.downloadUrl = downloadUrl.trim();
+    if (changelog) APP_VERSION_CONFIG.changelog = changelog.trim();
+
+    console.log(`[UPDATE CONFIG] Version updated to ${APP_VERSION_CONFIG.latestVersion}`);
+    res.json({ success: true, config: APP_VERSION_CONFIG });
+});
+
 // 5. Quick Status Check (Heartbeat & Live License Query)
 app.get('/api/check-status', (req, res) => {
     let { email, hwid } = req.query;
