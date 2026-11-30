@@ -272,6 +272,10 @@
                 <div class="stat-label">🚫 أجهزة محظورة أمنياً (HWID)</div>
                 <div class="stat-val red" id="statBannedHwids">0</div>
             </div>
+            <div class="stat-card" style="border-color:#1E3A8A; cursor:pointer;" onclick="toggleSuggestions()" title="انقر لفتح وقراءة اقتراحات المشتركين">
+                <div class="stat-label">💡 اقتراحات وأفكار المشتركين</div>
+                <div class="stat-val" style="color:#00F0FF;" id="statSuggestions">0</div>
+            </div>
         </div>
 
         <!-- AUTO-UPDATE MANAGEMENT BAR -->
@@ -286,6 +290,28 @@
             <div style="display:flex; align-items:center; gap:8px;">
                 <input type="text" id="newVersionInput" placeholder="مثال: 4.6.0" style="width:110px; background:#07090E; border:1px solid #334155; color:#FFD700; font-weight:bold; padding:6px 10px; border-radius:6px; font-size:12px; text-align:center; outline:none;">
                 <button class="btn-action btn-green" onclick="publishNewVersion()" style="padding:6px 14px; font-weight:bold;" title="إرسال إشعار التحديث التلقائي لجميع مستخدمي البرنامج">+ نشر هذا الإصدار كـ تحديث ⚡</button>
+            </div>
+        </div>
+
+        <!-- SUGGESTIONS & IDEAS SECTION (DRAWER) -->
+        <div style="background:#0B101A; border:1px solid #1E293B; border-radius:12px; padding:16px 20px; margin-bottom:20px; box-shadow:0 8px 25px rgba(0,0,0,0.4);">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+                <div style="display:flex; align-items:center; gap:10px;">
+                    <span style="font-size:24px;">💡</span>
+                    <div>
+                        <b style="color:#00F0FF; font-size:15px;">صندوق اقتراحات وأفكار المشتركين لتطوير البرنامج</b>
+                        <span id="suggestionsCountBadge" style="background:rgba(0,240,255,0.15); border:1px solid #00F0FF; color:#00F0FF; font-size:11.5px; font-weight:900; padding:2px 10px; border-radius:12px; margin-right:8px;">0 اقتراح</span>
+                    </div>
+                </div>
+                <button class="btn-action" id="btnToggleSug" onclick="toggleSuggestions()" style="background:#0F1D32; border-color:#00F0FF; color:#00F0FF; padding:7px 18px; font-weight:bold; font-size:13px;">
+                    👁️ عرض / إخفاء الاقتراحات
+                </button>
+            </div>
+            
+            <div id="suggestionsContainer" style="display:none; margin-top:16px; border-top:1px solid #1E293B; padding-top:16px;">
+                <div id="suggestionsList">
+                    <div style="text-align:center; color:#64748B; padding:16px;">جاري تحميل الاقتراحات...</div>
+                </div>
             </div>
         </div>
 
@@ -380,6 +406,7 @@
             fetchUsers();
             fetchBannedHwids();
             fetchCurrentVersion();
+            fetchSuggestions();
         }
 
         async function fetchUsers() {
@@ -704,6 +731,88 @@
                 }
             } catch {
                 alert('فشل الاتصال بالخادم.');
+            }
+        }
+
+        // ==================== SUGGESTIONS MANAGEMENT ====================
+        async function fetchSuggestions() {
+            try {
+                const res = await fetch('/api/admin/suggestions', {
+                    headers: { 'x-admin-pin': currentPin }
+                });
+                const data = await res.json();
+                if (data.success) {
+                    renderSuggestions(data.suggestions || []);
+                }
+            } catch (err) {
+                console.error('Error fetching suggestions:', err);
+            }
+        }
+
+        function renderSuggestions(list) {
+            const elCount = document.getElementById('statSuggestions');
+            if (elCount) elCount.innerText = list.length;
+            const badge = document.getElementById('suggestionsCountBadge');
+            if (badge) badge.innerText = `${list.length} اقتراح`;
+
+            const container = document.getElementById('suggestionsList');
+            if (!container) return;
+
+            if (list.length === 0) {
+                container.innerHTML = '<div style="text-align:center; color:#64748B; padding:24px; font-weight:bold;">🎉 لا توجد أي اقتراحات جديدة حالياً.</div>';
+                return;
+            }
+
+            container.innerHTML = list.map(item => {
+                const dateStr = item.createdAt ? new Date(item.createdAt).toLocaleString('ar-EG', { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—';
+                return `
+                    <div style="background:#131926; border:1px solid #222E44; border-radius:10px; padding:16px 20px; margin-bottom:12px; display:flex; justify-content:space-between; align-items:flex-start; gap:16px; flex-wrap:wrap;">
+                        <div style="flex:1; min-width:280px;">
+                            <div style="display:flex; align-items:center; gap:10px; margin-bottom:10px; flex-wrap:wrap;">
+                                <span style="background:rgba(0,240,255,0.12); border:1px solid #00F0FF; color:#00F0FF; padding:3px 12px; border-radius:6px; font-size:12.5px; font-weight:bold;">
+                                    ${item.category || 'اقتراح'}
+                                </span>
+                                <b style="color:#fff; font-size:14px;">📧 ${item.email}</b>
+                                <span style="font-size:12px; color:#64748B;">📅 ${dateStr}</span>
+                                <span style="font-size:11px; color:#A78BFA; font-family:monospace;">IP: ${item.ip || '—'}</span>
+                            </div>
+                            <div style="color:#E2E8F0; font-size:14px; line-height:1.7; background:rgba(6,7,11,0.6); border:1px solid rgba(255,255,255,0.06); padding:12px 16px; border-radius:8px; white-space:pre-wrap;">${item.message}</div>
+                        </div>
+                        <div>
+                            <button class="btn-action btn-del" onclick="deleteSuggestion('${item.id}')" title="حذف هذا الاقتراح">🗑️ حذف</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        async function deleteSuggestion(id) {
+            if (!confirm('هل أنت متأكد من حذف هذا الاقتراح؟')) return;
+            try {
+                const res = await fetch('/api/admin/suggestion/delete', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ pin: currentPin, id })
+                });
+                const data = await res.json();
+                if (data.success) {
+                    fetchSuggestions();
+                } else {
+                    alert(data.error || 'فشل حذف الاقتراح.');
+                }
+            } catch {
+                alert('فشل الاتصال بالخادم.');
+            }
+        }
+
+        function toggleSuggestions() {
+            const box = document.getElementById('suggestionsContainer');
+            if (box) {
+                const isHidden = box.style.display === 'none';
+                box.style.display = isHidden ? 'block' : 'none';
+                const btn = document.getElementById('btnToggleSug');
+                if (btn) btn.innerText = isHidden ? '❌ إخفاء الاقتراحات' : '👁️ عرض / إخفاء الاقتراحات';
+                if (isHidden) fetchSuggestions();
             }
         }
     </script>

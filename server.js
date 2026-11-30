@@ -19,10 +19,12 @@ const isVercel = process.env.VERCEL === '1';
 const DATA_DIR = path.join(__dirname, 'data');
 const USERS_FILE = path.join(DATA_DIR, 'users.json');
 const BANNED_HWIDS_FILE = path.join(DATA_DIR, 'banned_hwids.json');
+const SUGGESTIONS_FILE = path.join(DATA_DIR, 'suggestions.json');
 
 const TMP_DATA_DIR = path.join('/tmp', 'data');
 const TMP_USERS_FILE = path.join(TMP_DATA_DIR, 'users.json');
 const TMP_BANNED_FILE = path.join(TMP_DATA_DIR, 'banned_hwids.json');
+const TMP_SUGGESTIONS_FILE = path.join(TMP_DATA_DIR, 'suggestions.json');
 
 if (isVercel) {
     try { if (!fs.existsSync(TMP_DATA_DIR)) fs.mkdirSync(TMP_DATA_DIR, { recursive: true }); } catch {}
@@ -169,6 +171,53 @@ async function saveUsers(users) {
             await kvCommand('SET', 'users', JSON.stringify(users));
         } catch (e) {
             console.error('[KV] Error saving users:', e.message);
+        }
+    }
+}
+
+// Suggestions Storage Helpers
+function loadSuggestionsLocal() {
+    try {
+        let filePath = SUGGESTIONS_FILE;
+        if (isVercel && fs.existsSync(TMP_SUGGESTIONS_FILE)) filePath = TMP_SUGGESTIONS_FILE;
+        if (!fs.existsSync(filePath)) return [];
+        let raw = fs.readFileSync(filePath, 'utf8').replace(/^\uFEFF/, '').trim();
+        return raw ? JSON.parse(raw) : [];
+    } catch { return []; }
+}
+
+function saveSuggestionsLocal(list) {
+    try {
+        fs.writeFileSync(SUGGESTIONS_FILE, JSON.stringify(list, null, 2), 'utf8');
+    } catch {
+        if (isVercel) {
+            try { fs.writeFileSync(TMP_SUGGESTIONS_FILE, JSON.stringify(list, null, 2), 'utf8'); } catch {}
+        }
+    }
+}
+
+async function loadSuggestions() {
+    if (KV_REST_API_URL && KV_REST_API_TOKEN) {
+        try {
+            const raw = await kvCommand('GET', 'suggestions');
+            if (raw) {
+                const parsed = typeof raw === 'string' ? JSON.parse(raw) : raw;
+                if (Array.isArray(parsed)) return parsed;
+            }
+        } catch (e) {
+            console.error('[KV] Error loading suggestions:', e.message);
+        }
+    }
+    return loadSuggestionsLocal();
+}
+
+async function saveSuggestions(list) {
+    saveSuggestionsLocal(list);
+    if (KV_REST_API_URL && KV_REST_API_TOKEN) {
+        try {
+            await kvCommand('SET', 'suggestions', JSON.stringify(list));
+        } catch (e) {
+            console.error('[KV] Error saving suggestions:', e.message);
         }
     }
 }
@@ -910,6 +959,70 @@ app.post('/api/admin/unban-hwid', async (req, res) => {
 
     console.log(`[ADMIN UNBAN] HWID ${targetHwid} was UNBANNED by administrator.`);
     res.json({ success: true, message: `تم فك الحظر عن الجهاز ${targetHwid} بنجاح!` });
+});
+
+// ==================== SUGGESTIONS & FEEDBACK API ====================
+
+// 8. Submit User Suggestion (Public Endpoint)
+app.post('/api/suggestions', async (req, res) => {
+    try {
+        let { email, category, message } = req.body;
+        if (!email || !message) {
+            return res.status(400).json({ error: "يرجى كتابة البريد الإلكتروني وتفاصيل الاقتراح." });
+        }
+        email = email.trim().toLowerCase();
+        message = message.trim();
+        category = (category || "اقتراح عام").trim();
+
+        if (message.length < 5) {
+            return res.status(400).json({ error: "يرجى كتابة تفاصيل واضحة للاقتراح (أكثر من 5 أحرف)." });
+        }
+
+        const suggestions = await loadSuggestions();
+        const newSuggestion = {
+            id: "sug_" + Date.now().toString(36) + Math.random().toString(36).substring(2, 6),
+            email,
+            category,
+            message,
+            createdAt: new Date().toISOString(),
+            ip: req.headers['x-forwarded-for'] || req.socket.remoteAddress || "127.0.0.1",
+            status: "NEW"
+        };
+
+        suggestions.unshift(newSuggestion); // newest first
+        await saveSuggestions(suggestions);
+
+        console.log(`[SUGGESTION] New suggestion received from ${email}: [${category}]`);
+        res.json({ success: true, message: "شكراً لك! تم إرسال اقتراحك بنجاح وسيتم مراجعته من طرف أبو أمل شخصياً." });
+    } catch (err) {
+        console.error('[SUGGESTION ERROR]', err);
+        res.status(500).json({ error: "حدث خطأ أثناء إرسال الاقتراح." });
+    }
+});
+
+// 9. List All Suggestions (Admin Endpoint)
+app.get('/api/admin/suggestions', async (req, res) => {
+    const pin = req.headers['x-admin-pin'] || req.query.pin;
+    if (!checkAdminPin(pin)) {
+        return res.status(403).json({ error: "رمز الدخول الإداري غير صحيح!" });
+    }
+    const list = await loadSuggestions();
+    res.json({ success: true, suggestions: list });
+});
+
+// 10. Delete Suggestion (Admin Endpoint)
+app.post('/api/admin/suggestion/delete', async (req, res) => {
+    const { pin, id } = req.body;
+    if (!checkAdminPin(pin)) {
+        return res.status(403).json({ error: "رمز الإدارة غير صحيح!" });
+    }
+    if (!id) {
+        return res.status(400).json({ error: "معرف الاقتراح مطلوب." });
+    }
+    let list = await loadSuggestions();
+    list = list.filter(s => s.id !== id);
+    await saveSuggestions(list);
+    res.json({ success: true, message: "تم حذف الاقتراح بنجاح!" });
 });
 
 // Start Server (Local or Container)
