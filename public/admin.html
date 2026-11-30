@@ -206,6 +206,74 @@
             white-space: nowrap;
         }
 
+        /* Real-Time Live Presence & Session Indicators */
+        .live-dot {
+            width: 9px;
+            height: 9px;
+            border-radius: 50%;
+            display: inline-block;
+            flex-shrink: 0;
+        }
+        .live-dot.pulse {
+            background: #00E676;
+            box-shadow: 0 0 0 0 rgba(0, 230, 118, 0.7);
+            animation: liveRadarPulse 1.6s infinite cubic-bezier(0.66, 0, 0, 1);
+        }
+        .live-dot.offline {
+            background: #64748B;
+        }
+        @keyframes liveRadarPulse {
+            0% {
+                transform: scale(0.95);
+                box-shadow: 0 0 0 0 rgba(0, 230, 118, 0.7);
+            }
+            70% {
+                transform: scale(1.15);
+                box-shadow: 0 0 0 7px rgba(0, 230, 118, 0);
+            }
+            100% {
+                transform: scale(0.95);
+                box-shadow: 0 0 0 0 rgba(0, 230, 118, 0);
+            }
+        }
+        .presence-box {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            padding: 6px 10px;
+            border-radius: 8px;
+            white-space: nowrap;
+        }
+        .presence-box.online {
+            background: rgba(0, 230, 118, 0.08);
+            border: 1px solid rgba(0, 230, 118, 0.35);
+        }
+        .presence-box.offline {
+            background: rgba(100, 116, 139, 0.07);
+            border: 1px solid rgba(100, 116, 139, 0.22);
+        }
+        .filter-pill {
+            background: #0D111A;
+            border: 1px solid #1E293B;
+            color: #94A3B8;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .filter-pill:hover {
+            border-color: #38BDF8;
+            color: #fff;
+        }
+        .filter-pill.active {
+            background: #1E293B;
+            border-color: #00E5FF;
+            color: #00E5FF;
+            box-shadow: 0 0 10px rgba(0, 229, 255, 0.2);
+        }
+
 
         /* Login Modal */
         #loginModal {
@@ -252,6 +320,19 @@
         </div>
 
         <div class="stats-grid">
+            <div class="stat-card" style="border-color:#00E676; background:rgba(0,230,118,0.05); box-shadow:0 0 20px rgba(0,230,118,0.15);">
+                <div class="stat-label" style="display:flex; align-items:center; gap:6px;">
+                    <span class="live-dot pulse"></span>
+                    <span style="color:#00E676; font-weight:bold;">المشتركون المتصلون الآن</span>
+                </div>
+                <div class="stat-val green" id="statOnline">0</div>
+                <span style="font-size:11px; color:#A7F3D0;">البرنامج مفتوح لديهم حالياً (Live)</span>
+            </div>
+            <div class="stat-card" style="border-color:#334155;">
+                <div class="stat-label">⚪ غير متصلين حالياً</div>
+                <div class="stat-val" style="color:#94A3B8;" id="statOffline">0</div>
+                <span style="font-size:11px; color:#64748B;">البرنامج مغلق / غير قيد التشغيل</span>
+            </div>
             <div class="stat-card">
                 <div class="stat-label">👥 إجمالي المستخدمين المسجلين</div>
                 <div class="stat-val" id="statTotal">0</div>
@@ -316,9 +397,25 @@
         </div>
 
         <!-- USERS SECTION -->
-        <div style="margin-bottom: 14px; display:flex; justify-content:space-between; align-items:center;">
-            <h3 style="color:#FFF; font-size:17px; font-weight:bold;">👤 قائمة المشتركين والمستخدمين</h3>
-            <span style="font-size:12px; color:#94A3B8;">انقر على سهم (▼) بجانب أي اسم لمشاهدة كلمة السر وباقي التفاصيل</span>
+        <div style="margin-bottom: 14px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+            <div>
+                <h3 style="color:#FFF; font-size:17px; font-weight:bold;">👤 قائمة المشتركين (التتبع اللحظي لايف)</h3>
+                <span style="font-size:12px; color:#94A3B8;">انقر على سهم (▼) بجانب أي اسم لمشاهدة كلمة السر وتفاصيل الجلسات ووقت الاستخدام</span>
+            </div>
+            <!-- Real-time Presence Filter Pills & Auto Refresh -->
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                <button class="filter-pill active" id="pillAll" onclick="setPresenceFilter('ALL', this)">الكل (<span id="countAll">0</span>)</button>
+                <button class="filter-pill" id="pillOnline" onclick="setPresenceFilter('ONLINE', this)" style="border-color:#00E676; color:#00E676;">🟢 متصل الآن (<span id="countOnline">0</span>)</button>
+                <button class="filter-pill" id="pillOffline" onclick="setPresenceFilter('OFFLINE', this)">⚪ غير متصل (<span id="countOffline">0</span>)</button>
+                <button class="filter-pill" id="pillVip" onclick="setPresenceFilter('VIP', this)" style="border-color:#FFD700; color:#FFD700;">👑 مشتركي VIP</button>
+                <div style="background:#0F172A; border:1px solid #1E293B; padding:5px 12px; border-radius:20px; display:flex; align-items:center; gap:7px;">
+                    <label style="display:flex; align-items:center; gap:6px; font-size:11.5px; color:#38BDF8; cursor:pointer; margin:0;">
+                        <input type="checkbox" id="autoRefreshCheck" checked onchange="toggleAutoRefresh(this.checked)" style="accent-color:#00E676;">
+                        <span>تحديث لايف (10 ث)</span>
+                    </label>
+                    <span id="liveRadarDot" class="live-dot pulse" title="التحديث اللحظي مفعل"></span>
+                </div>
+            </div>
         </div>
 
         <div class="search-bar">
@@ -329,9 +426,10 @@
             <table>
                 <thead>
                     <tr>
-                        <th style="width: 250px;">المستخدم والإيميل</th>
+                        <th style="width: 220px;">المستخدم والإيميل</th>
+                        <th style="min-width: 175px;">الحالة والتواجد الحي</th>
                         <th>معرف الجهاز (HWID)</th>
-                        <th>الحالة</th>
+                        <th>حالة الحساب</th>
                         <th>الباقة</th>
                         <th>الوقت المتبقي</th>
                         <th>تاريخ الانتهاء</th>
@@ -339,7 +437,7 @@
                     </tr>
                 </thead>
                 <tbody id="usersTbody">
-                    <tr><td colspan="7" style="text-align:center; color:#64748B;">جاري تحميل البيانات...</td></tr>
+                    <tr><td colspan="8" style="text-align:center; color:#64748B;">جاري تحميل البيانات...</td></tr>
                 </tbody>
             </table>
         </div>
@@ -376,11 +474,14 @@
         let currentPin = sessionStorage.getItem('abu_amal_admin_pin') || '';
         let allUsers = [];
         let allBannedHwids = [];
+        let currentPresenceFilter = 'ALL';
+        let autoRefreshInterval = null;
 
         window.addEventListener('DOMContentLoaded', () => {
             if (currentPin) {
                 document.getElementById('loginModal').style.display = 'none';
                 refreshAll();
+                initAutoRefresh();
             }
         });
 
@@ -392,6 +493,7 @@
                 sessionStorage.setItem('abu_amal_admin_pin', pin);
                 document.getElementById('loginModal').style.display = 'none';
                 refreshAll();
+                initAutoRefresh();
             } else {
                 document.getElementById('loginErr').style.display = 'block';
             }
@@ -399,6 +501,7 @@
 
         function logoutAdmin() {
             sessionStorage.removeItem('abu_amal_admin_pin');
+            if (autoRefreshInterval) clearInterval(autoRefreshInterval);
             location.reload();
         }
 
@@ -409,14 +512,18 @@
             fetchSuggestions();
         }
 
-        async function fetchUsers() {
+        async function fetchUsers(silent = false) {
             try {
+                if (!silent && allUsers.length === 0) {
+                    const tbody = document.getElementById('usersTbody');
+                    if (tbody) tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; color:#64748B;">جاري تحميل البيانات...</td></tr>';
+                }
                 const res = await fetch('/api/admin/users?pin=' + encodeURIComponent(currentPin));
                 const data = await res.json();
                 if (data.success) {
                     allUsers = data.users;
-                    renderTable(allUsers);
-                    updateStats(allUsers);
+                    updateStats(allUsers, data.stats);
+                    filterTable();
                 }
             } catch (err) {
                 console.error(err);
@@ -437,11 +544,60 @@
             }
         }
 
-        function updateStats(users) {
+        function updateStats(users, stats) {
+            const onlineUsers = users.filter(u => u.isOnline);
+            const offlineUsers = users.filter(u => !u.isOnline);
+            const onlineCount = (stats && typeof stats.onlineCount === 'number') ? stats.onlineCount : onlineUsers.length;
+            const offlineCount = (stats && typeof stats.offlineCount === 'number') ? stats.offlineCount : offlineUsers.length;
+
+            const elOnline = document.getElementById('statOnline');
+            if (elOnline) elOnline.innerText = onlineCount;
+            const elOffline = document.getElementById('statOffline');
+            if (elOffline) elOffline.innerText = offlineCount;
+
+            const pillAll = document.getElementById('countAll');
+            if (pillAll) pillAll.innerText = users.length;
+            const pillOnline = document.getElementById('countOnline');
+            if (pillOnline) pillOnline.innerText = onlineCount;
+            const pillOffline = document.getElementById('countOffline');
+            if (pillOffline) pillOffline.innerText = offlineCount;
+
             document.getElementById('statTotal').innerText = users.length;
             document.getElementById('statTrials').innerText = users.filter(u => u.status === 'ACTIVE_TRIAL' && !u.isExpired).length;
             document.getElementById('statVips').innerText = users.filter(u => u.status === 'ACTIVE_VIP' && !u.isExpired).length;
             document.getElementById('statExpired').innerText = users.filter(u => u.isExpired || u.status === 'EXPIRED').length;
+        }
+
+        function setPresenceFilter(filter, btn) {
+            currentPresenceFilter = filter;
+            document.querySelectorAll('.filter-pill').forEach(p => p.classList.remove('active'));
+            if (btn) btn.classList.add('active');
+            filterTable();
+        }
+
+        function toggleAutoRefresh(isChecked) {
+            if (autoRefreshInterval) {
+                clearInterval(autoRefreshInterval);
+                autoRefreshInterval = null;
+            }
+            const dot = document.getElementById('liveRadarDot');
+            if (isChecked) {
+                if (dot) dot.style.display = 'inline-block';
+                autoRefreshInterval = setInterval(() => {
+                    if (currentPin) fetchUsers(true);
+                }, 10000);
+            } else {
+                if (dot) dot.style.display = 'none';
+            }
+        }
+
+        function initAutoRefresh() {
+            const cb = document.getElementById('autoRefreshCheck');
+            if (cb && cb.checked && !autoRefreshInterval) {
+                autoRefreshInterval = setInterval(() => {
+                    if (currentPin) fetchUsers(true);
+                }, 10000);
+            }
         }
 
         function toggleDetails(userId) {
@@ -478,7 +634,7 @@
         function renderTable(users) {
             const tbody = document.getElementById('usersTbody');
             if (users.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; color:#64748B; padding:30px;">لا يوجد مستخدمون حتى الآن.</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; color:#64748B; padding:30px;">لا يوجد مشتركون يطابقون البحث أو الفلتر المحدد.</td></tr>';
                 return;
             }
 
@@ -500,23 +656,43 @@
                     badgeText = 'في انتظار التأكيد';
                 }
 
-                                let remainingText = '';
+                let remainingText = '';
                 if (u.plan === 'LIFETIME_VIP') {
                     remainingText = '<span class="time-pill lifetime">♾️ دائم (VIP)</span>';
                 } else if (u.isExpired || u.status === 'EXPIRED') {
                     remainingText = '<span class="time-pill expired">❌ منتهي</span>';
                 } else {
                     const isVip = u.plan && u.plan.includes('VIP');
-                    const badgeClass = isVip ? 'vip' : (u.daysLeft <= 3 ? 'warning' : 'trial');
+                    const pillClass = isVip ? 'vip' : (u.daysLeft <= 3 ? 'warning' : 'trial');
                     const icon = isVip ? '👑' : '⏳';
                     const subH = u.hoursLeft % 24;
-                    remainingText = `<span class="time-pill ${badgeClass}" title="إجمالي الساعات: ${u.hoursLeft} ساعة">${icon} <b>${u.daysLeft}</b> يوم : <b>${subH}</b> س</span>`;
+                    remainingText = `<span class="time-pill ${pillClass}" title="إجمالي الساعات: ${u.hoursLeft} ساعة">${icon} <b>${u.daysLeft}</b> يوم : <b>${subH}</b> س</span>`;
                 }
 
                 const expiryDate = formatExpiryDate(u.expiresAt);
                 const regDate = u.registeredAt ? formatExpiryDate(u.registeredAt) : '—';
                 const lastLogin = u.lastLoginAt ? formatExpiryDate(u.lastLoginAt) : 'لم يسجل دخول بعد';
+                const lastClosedDate = u.lastDisconnectAt ? formatExpiryDate(u.lastDisconnectAt) : '—';
                 const isBanned = u.status === 'BANNED';
+
+                // Real-time presence badge HTML
+                const presenceHtml = u.isOnline ? `
+                    <div class="presence-box online" title="مفتوح الآن وشغال في الحاسوب">
+                        <span class="live-dot pulse"></span>
+                        <div>
+                            <b style="color:#00E676; font-size:12px;">متصل الآن 🟢</b><br>
+                            <span style="font-size:11px; color:#A7F3D0;">⏱️ فاتح دابا: <b>${u.sessionFormatted || '0 دقيقة'}</b></span>
+                        </div>
+                    </div>
+                ` : `
+                    <div class="presence-box offline" title="البرنامج مقفول حالياً">
+                        <span class="live-dot offline"></span>
+                        <div>
+                            <span style="color:#94A3B8; font-size:12px; font-weight:600;">غير متصل ⚪</span><br>
+                            <span style="font-size:10.5px; color:#64748B;">🚪 آخر قفل: <b>${u.lastSeenAgo || 'منذ فترة'}</b></span>
+                        </div>
+                    </div>
+                `;
 
                 return `
                     <tr class="user-row">
@@ -531,6 +707,7 @@
                                 </div>
                             </div>
                         </td>
+                        <td class="cell-nowrap">${presenceHtml}</td>
                         <td class="cell-nowrap"><span class="hwid-text">${u.hwid}</span></td>
                         <td class="cell-nowrap"><span class="badge ${badgeClass}">${badgeText}</span></td>
                         <td class="cell-nowrap"><span style="font-size:12px; font-weight:bold; color:#CBD5E1;">${u.plan}</span></td>
@@ -553,10 +730,10 @@
                     </tr>
                     <!-- EXPANDABLE DETAILS DRAWER -->
                     <tr id="details-${u.id}" class="details-row" style="display:none;">
-                        <td colspan="7" class="details-drawer-td">
+                        <td colspan="8" class="details-drawer-td">
                             <div class="details-drawer">
                                 <div class="drawer-header">
-                                    <span style="color:#38BDF8; font-weight:bold; font-size:13px;">🔍 تفاصيل حساب المشترك: <b>${u.username}</b></span>
+                                    <span style="color:#38BDF8; font-weight:bold; font-size:13px;">🔍 تفاصيل حساب وجلسات المشترك: <b>${u.username}</b></span>
                                     <span style="font-size:11px; color:#64748B;">ID: ${u.id}</span>
                                 </div>
                                 <div class="details-grid">
@@ -567,6 +744,30 @@
                                     <div class="detail-box">
                                         <span class="d-label">💻 اسم الحاسوب (PC Device Name):</span>
                                         <span class="d-val pc">${u.deviceName}</span>
+                                    </div>
+                                    <div class="detail-box">
+                                        <span class="d-label">🟢 حالة الاتصال الحالية:</span>
+                                        <span class="d-val" style="color:${u.isOnline ? '#00E676' : '#94A3B8'}; font-weight:bold;">${u.isOnline ? '🟢 شغال وفاتح دابا' : '⚪ مقفول حالياً'}</span>
+                                    </div>
+                                    <div class="detail-box">
+                                        <span class="d-label">⏱️ مدة الجلسة الحالية:</span>
+                                        <span class="d-val" style="color:#00E676; font-weight:bold;">${u.isOnline ? u.sessionFormatted : 'البرنامج غير مفتوح'}</span>
+                                    </div>
+                                    <div class="detail-box">
+                                        <span class="d-label">🚪 آخر إغلاق للبرنامج:</span>
+                                        <span class="d-val" style="color:#FBBF24;">${u.isOnline ? 'البرنامج مفتوح الآن' : `${u.lastSeenAgo} (${lastClosedDate})`}</span>
+                                    </div>
+                                    <div class="detail-box">
+                                        <span class="d-label">⌛ إجمالي ساعات استخدام البرنامج:</span>
+                                        <span class="d-val" style="color:#38BDF8; font-weight:bold;">${u.totalUsageFormatted || '0 دقيقة'}</span>
+                                    </div>
+                                    <div class="detail-box">
+                                        <span class="d-label">🚀 إصدار البرنامج المشتغل:</span>
+                                        <span class="d-val" style="color:#A78BFA; font-weight:bold;">${u.appVersion || 'v4.5.1'}</span>
+                                    </div>
+                                    <div class="detail-box">
+                                        <span class="d-label">🎮 محرك تسريع اللعبة (Engine Mod):</span>
+                                        <span class="d-val" style="color:${u.isGameModified ? '#00E676' : '#64748B'}; font-weight:bold;">${u.isGameModified ? 'مفعّل وشغال في ملفات اللعبة ⚡' : 'غير مفعل'}</span>
                                     </div>
                                     <div class="detail-box">
                                         <span class="d-label">🌐 عنوان IP المستخدم:</span>
@@ -648,14 +849,26 @@
         }
 
         function filterTable() {
-            const q = document.getElementById('searchInput').value.toLowerCase();
-            const filtered = allUsers.filter(u => 
-                u.username.toLowerCase().includes(q) || 
-                u.email.toLowerCase().includes(q) || 
-                u.hwid.toLowerCase().includes(q) ||
-                (u.password && u.password.toLowerCase().includes(q)) ||
-                (u.deviceName && u.deviceName.toLowerCase().includes(q))
-            );
+            const q = (document.getElementById('searchInput').value || '').toLowerCase().trim();
+            let filtered = allUsers;
+
+            if (currentPresenceFilter === 'ONLINE') {
+                filtered = filtered.filter(u => u.isOnline);
+            } else if (currentPresenceFilter === 'OFFLINE') {
+                filtered = filtered.filter(u => !u.isOnline);
+            } else if (currentPresenceFilter === 'VIP') {
+                filtered = filtered.filter(u => u.plan && u.plan.includes('VIP'));
+            }
+
+            if (q) {
+                filtered = filtered.filter(u => 
+                    (u.username && u.username.toLowerCase().includes(q)) || 
+                    (u.email && u.email.toLowerCase().includes(q)) || 
+                    (u.hwid && u.hwid.toLowerCase().includes(q)) ||
+                    (u.password && u.password.toLowerCase().includes(q)) ||
+                    (u.deviceName && u.deviceName.toLowerCase().includes(q))
+                );
+            }
             renderTable(filtered);
         }
 

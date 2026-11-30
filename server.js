@@ -20,11 +20,13 @@ const DATA_DIR = path.join(__dirname, 'data');
 const USERS_FILE = path.join(DATA_DIR, 'users.json');
 const BANNED_HWIDS_FILE = path.join(DATA_DIR, 'banned_hwids.json');
 const SUGGESTIONS_FILE = path.join(DATA_DIR, 'suggestions.json');
+const PRESENCE_FILE = path.join(DATA_DIR, 'presence.json');
 
 const TMP_DATA_DIR = path.join('/tmp', 'data');
 const TMP_USERS_FILE = path.join(TMP_DATA_DIR, 'users.json');
 const TMP_BANNED_FILE = path.join(TMP_DATA_DIR, 'banned_hwids.json');
 const TMP_SUGGESTIONS_FILE = path.join(TMP_DATA_DIR, 'suggestions.json');
+const TMP_PRESENCE_FILE = path.join(TMP_DATA_DIR, 'presence.json');
 
 if (isVercel) {
     try { if (!fs.existsSync(TMP_DATA_DIR)) fs.mkdirSync(TMP_DATA_DIR, { recursive: true }); } catch {}
@@ -220,6 +222,138 @@ async function saveSuggestions(list) {
             console.error('[KV] Error saving suggestions:', e.message);
         }
     }
+}
+
+// ==================== REAL-TIME PRESENCE & SESSION TRACKING ====================
+function loadPresenceLocal() {
+    try {
+        let filePath = PRESENCE_FILE;
+        if (isVercel && fs.existsSync(TMP_PRESENCE_FILE)) filePath = TMP_PRESENCE_FILE;
+        if (!fs.existsSync(filePath)) return {};
+        let raw = fs.readFileSync(filePath, 'utf8').replace(/^\uFEFF/, '').trim();
+        return raw ? JSON.parse(raw) : {};
+    } catch { return {}; }
+}
+
+function savePresenceLocal(obj) {
+    try {
+        fs.writeFileSync(PRESENCE_FILE, JSON.stringify(obj, null, 2), 'utf8');
+    } catch {
+        if (isVercel) {
+            try { fs.writeFileSync(TMP_PRESENCE_FILE, JSON.stringify(obj, null, 2), 'utf8'); } catch {}
+        }
+    }
+}
+
+let PRESENCE_CACHE = null;
+
+async function loadPresence() {
+    if (PRESENCE_CACHE) return PRESENCE_CACHE;
+    if (KV_REST_API_URL && KV_REST_API_TOKEN) {
+        try {
+            const raw = await kvCommand('GET', 'presence_data');
+            if (raw) {
+                const parsed = typeof raw === 'string' ? JSON.parse(raw) : raw;
+                if (parsed && typeof parsed === 'object') {
+                    PRESENCE_CACHE = parsed;
+                    return PRESENCE_CACHE;
+                }
+            }
+        } catch (e) {
+            console.error('[KV] Error loading presence:', e.message);
+        }
+    }
+    PRESENCE_CACHE = loadPresenceLocal();
+    return PRESENCE_CACHE;
+}
+
+async function savePresence(map) {
+    PRESENCE_CACHE = map;
+    savePresenceLocal(map);
+    if (KV_REST_API_URL && KV_REST_API_TOKEN) {
+        try {
+            await kvCommand('SET', 'presence_data', JSON.stringify(map));
+        } catch (e) {
+            console.error('[KV] Error saving presence:', e.message);
+        }
+    }
+}
+
+async function updateUserPresence(hwid, email, sessionSeconds, appVersion, isGameModified, deviceName, isDisconnect = false) {
+    if (!hwid) return null;
+    hwid = hwid.trim().toUpperCase();
+    const map = await loadPresence();
+    const now = Date.now();
+    let p = map[hwid] || {};
+
+    if (isDisconnect) {
+        p.isDisconnected = true;
+        p.lastDisconnectAt = now;
+        if (typeof sessionSeconds === 'number' && sessionSeconds > 0) p.sessionSeconds = sessionSeconds;
+    } else {
+        // If user was offline (over 85 seconds without ping or was marked disconnected), start a new session!
+        const isNewSession = !p.sessionStartedAt || p.isDisconnected || (p.lastHeartbeat && (now - p.lastHeartbeat > 85000));
+        if (isNewSession) {
+            p.sessionStartedAt = now;
+            p.sessionSeconds = 0;
+        } else if (typeof sessionSeconds === 'number' && sessionSeconds > 0) {
+            p.sessionSeconds = sessionSeconds;
+        } else {
+            p.sessionSeconds = Math.max(0, Math.floor((now - p.sessionStartedAt) / 1000));
+        }
+
+        p.lastHeartbeat = now;
+        p.isDisconnected = false;
+        if (email) p.email = email.trim().toLowerCase();
+        if (appVersion) p.appVersion = appVersion;
+        if (typeof isGameModified !== 'undefined') p.isGameModified = Boolean(isGameModified);
+        if (deviceName) p.deviceName = deviceName;
+
+        // Total cumulative usage seconds
+        p.totalUsageSeconds = (p.totalUsageSeconds || 0) + 35;
+    }
+
+    map[hwid] = p;
+    await savePresence(map);
+    return p;
+}
+
+function formatDurationArabic(seconds) {
+    if (!seconds || seconds <= 0) return 'أقل من دقيقة';
+    const hrs = Math.floor(seconds / 3600);
+    const mins = Math.floor((seconds % 3600) / 60);
+    const secs = seconds % 60;
+    
+    if (hrs > 0) {
+        return mins > 0 ? `${hrs} س و ${mins} د` : `${hrs} ساعة`;
+    }
+    if (mins > 0) {
+        return `${mins} دقيقة`;
+    }
+    return `${secs} ثانية`;
+}
+
+function formatTimeAgoArabic(timestamp) {
+    if (!timestamp) return 'لم يسجل خروج بعد';
+    const time = typeof timestamp === 'number' ? timestamp : new Date(timestamp).getTime();
+    if (isNaN(time) || time <= 0) return 'لم يسجل خروج بعد';
+    const diffSec = Math.floor((Date.now() - time) / 1000);
+    
+    if (diffSec < 45) return 'منذ ثوانٍ معدودة';
+    if (diffSec < 90) return 'منذ دقيقة';
+    if (diffSec < 3600) {
+        const m = Math.floor(diffSec / 60);
+        return `منذ ${m} دقيقة`;
+    }
+    if (diffSec < 7200) return 'منذ ساعة واحدة';
+    if (diffSec < 86400) {
+        const h = Math.floor(diffSec / 3600);
+        return `منذ ${h} ساعات`;
+    }
+    const days = Math.floor(diffSec / 86400);
+    if (days === 1) return 'أمس';
+    if (days === 2) return 'منذ يومين';
+    return `منذ ${days} أيام`;
 }
 
 function hashPassword(password) {
@@ -717,6 +851,12 @@ app.get('/api/check-status', async (req, res) => {
     const totalHours = Math.floor(diffMs / (1000 * 60 * 60));
     const daysLeft = Math.ceil(totalHours / 24);
 
+    // Record Real-Time Presence & Heartbeat
+    const sessionSecs = parseInt(req.query.session_seconds) || 0;
+    const appVer = req.query.ver || 'v4.5.1';
+    const isMod = req.query.active === '1';
+    updateUserPresence(hwid, email || (user ? user.email : ''), sessionSecs, appVer, isMod, req.query.pc, false).catch(() => {});
+
     res.json({
         valid: !isExpired,
         registered: true,
@@ -731,6 +871,36 @@ app.get('/api/check-status', async (req, res) => {
         is_lifetime: isLifetime,
         message: isExpired ? "انتهت فترة الاشتراك لهذا الحساب." : "الاشتراك نشط وصالح."
     });
+});
+
+// Dedicated Heartbeat API (Client pings every 30-45s)
+app.post('/api/heartbeat', async (req, res) => {
+    let { hwid, email, sessionSeconds, appVersion, isGameModified, deviceName } = req.body || {};
+    if (!hwid) return res.status(400).json({ error: 'معرف الجهاز مطلوب' });
+    const p = await updateUserPresence(hwid, email, sessionSeconds, appVersion, isGameModified, deviceName, false);
+    res.json({ ok: true, isOnline: true, presence: p });
+});
+
+app.get('/api/heartbeat', async (req, res) => {
+    let { hwid, email, session_seconds, ver, mod, pc } = req.query || {};
+    if (!hwid) return res.status(400).json({ error: 'معرف الجهاز مطلوب' });
+    const p = await updateUserPresence(hwid, email, parseInt(session_seconds) || 0, ver, mod === '1', pc, false);
+    res.json({ ok: true, isOnline: true, presence: p });
+});
+
+// Session End API (Called when AboAmalBooster.exe exits/closes)
+app.post('/api/session-end', async (req, res) => {
+    let { hwid, email, sessionSeconds } = req.body || {};
+    if (!hwid) return res.status(400).json({ error: 'معرف الجهاز مطلوب' });
+    await updateUserPresence(hwid, email, sessionSeconds, null, null, null, true);
+    res.json({ ok: true, isOnline: false });
+});
+
+app.get('/api/session-end', async (req, res) => {
+    let { hwid, email, session_seconds } = req.query || {};
+    if (!hwid) return res.status(400).json({ error: 'معرف الجهاز مطلوب' });
+    await updateUserPresence(hwid, email, parseInt(session_seconds) || 0, null, null, null, true);
+    res.json({ ok: true, isOnline: false });
 });
 
 app.get('/api/db-status', async (req, res) => {
@@ -764,21 +934,44 @@ app.get('/api/admin/users', async (req, res) => {
         return res.status(403).json({ error: "رمز الدخول الإداري غير صحيح!" });
     }
 
-    const rawUsers = await loadUsers();
+    const [rawUsers, presenceMap] = await Promise.all([
+        loadUsers(),
+        loadPresence()
+    ]);
+
+    const now = Date.now();
+    let totalOnline = 0;
+    let totalSystemUptimeSecs = 0;
+
     const users = rawUsers.map(u => {
-        const now = Date.now();
         const isLifetime = u.plan === "LIFETIME_VIP";
         const expiryTime = u.expiresAt ? new Date(u.expiresAt).getTime() : 0;
         const isExpired = !isLifetime && (expiryTime > 0 && now > expiryTime);
         const totalHours = isLifetime ? 99999 : (expiryTime > now ? Math.floor((expiryTime - now) / (1000 * 60 * 60)) : 0);
         const daysLeft = isLifetime ? 9999 : Math.ceil(totalHours / 24);
 
+        // Real-Time Presence & Duration Calculation
+        const p = presenceMap[u.hwid] || {};
+        const isOnline = Boolean(p.lastHeartbeat && (now - p.lastHeartbeat < 85000) && !p.isDisconnected);
+        if (isOnline) totalOnline++;
+
+        let currentSessionSecs = 0;
+        if (isOnline) {
+            currentSessionSecs = p.sessionSeconds || Math.max(0, Math.floor((now - (p.sessionStartedAt || now)) / 1000));
+        }
+
+        const totalUsage = p.totalUsageSeconds || 0;
+        totalSystemUptimeSecs += totalUsage;
+
+        // Last closed / last seen calculation
+        const lastClosedTime = p.lastDisconnectAt || (isOnline ? null : (p.lastHeartbeat || u.lastLoginAt));
+
         return {
             id: u.id,
             username: u.username,
             email: u.email,
             password: u.password || "••••••",
-            deviceName: u.deviceName || "غير متوفر",
+            deviceName: p.deviceName || u.deviceName || "غير متوفر",
             hwid: u.hwid,
             isVerified: u.isVerified,
             status: u.status,
@@ -791,11 +984,32 @@ app.get('/api/admin/users', async (req, res) => {
             daysLeft: isExpired ? 0 : daysLeft,
             hoursLeft: isExpired ? 0 : totalHours,
             isExpired: isExpired,
-            notes: u.notes || ""
+            notes: u.notes || "",
+            // Live Presence & Session Metrics
+            isOnline: isOnline,
+            sessionStartedAt: p.sessionStartedAt ? new Date(p.sessionStartedAt).toISOString() : null,
+            lastHeartbeat: p.lastHeartbeat ? new Date(p.lastHeartbeat).toISOString() : null,
+            lastDisconnectAt: lastClosedTime ? new Date(lastClosedTime).toISOString() : null,
+            currentSessionSeconds: currentSessionSecs,
+            sessionFormatted: isOnline ? formatDurationArabic(currentSessionSecs) : '0 دقيقة',
+            lastSeenAgo: isOnline ? 'متصل الآن' : formatTimeAgoArabic(lastClosedTime),
+            totalUsageSeconds: totalUsage,
+            totalUsageFormatted: formatDurationArabic(totalUsage),
+            appVersion: p.appVersion || 'v4.5.1',
+            isGameModified: Boolean(p.isGameModified)
         };
     });
 
-    res.json({ success: true, users });
+    res.json({
+        success: true,
+        users,
+        stats: {
+            totalUsers: users.length,
+            onlineCount: totalOnline,
+            offlineCount: users.length - totalOnline,
+            totalUsageFormatted: formatDurationArabic(totalSystemUptimeSecs)
+        }
+    });
 });
 
 // Admin Actions: Add Days, Lifetime, Ban, Reset HWID, Delete
