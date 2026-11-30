@@ -650,6 +650,8 @@ app.get('/api/check-update', async (req, res) => {
     const hasUpdate = compareVersions(cfg.latestVersion, clientVersion) > 0;
     res.json({
         hasUpdate,
+        forceUpdate: hasUpdate,
+        mandatory: hasUpdate,
         currentVersion: clientVersion,
         latestVersion: cfg.latestVersion,
         downloadUrl: cfg.downloadUrl,
