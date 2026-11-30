@@ -411,7 +411,7 @@
                 <div style="background:#0F172A; border:1px solid #1E293B; padding:5px 12px; border-radius:20px; display:flex; align-items:center; gap:7px;">
                     <label style="display:flex; align-items:center; gap:6px; font-size:11.5px; color:#38BDF8; cursor:pointer; margin:0;">
                         <input type="checkbox" id="autoRefreshCheck" checked onchange="toggleAutoRefresh(this.checked)" style="accent-color:#00E676;">
-                        <span>تحديث لايف (10 ث)</span>
+                        <span>تحديث لايف (5 ث)</span>
                     </label>
                     <span id="liveRadarDot" class="live-dot pulse" title="التحديث اللحظي مفعل"></span>
                 </div>
@@ -585,7 +585,7 @@
                 if (dot) dot.style.display = 'inline-block';
                 autoRefreshInterval = setInterval(() => {
                     if (currentPin) fetchUsers(true);
-                }, 10000);
+                }, 5000);
             } else {
                 if (dot) dot.style.display = 'none';
             }
@@ -596,7 +596,7 @@
             if (cb && cb.checked && !autoRefreshInterval) {
                 autoRefreshInterval = setInterval(() => {
                     if (currentPin) fetchUsers(true);
-                }, 10000);
+                }, 5000);
             }
         }
 

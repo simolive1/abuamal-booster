@@ -291,26 +291,29 @@ async function updateUserPresence(hwid, email, sessionSeconds, appVersion, isGam
         p.lastDisconnectAt = now;
         if (typeof sessionSeconds === 'number' && sessionSeconds > 0) p.sessionSeconds = sessionSeconds;
     } else {
-        // If user was offline (over 85 seconds without ping or was marked disconnected), start a new session!
-        const isNewSession = !p.sessionStartedAt || p.isDisconnected || (p.lastHeartbeat && (now - p.lastHeartbeat > 85000));
-        if (isNewSession) {
-            p.sessionStartedAt = now;
-            p.sessionSeconds = 0;
-        } else if (typeof sessionSeconds === 'number' && sessionSeconds > 0) {
+        p.isDisconnected = false;
+        p.lastHeartbeat = now;
+
+        // Accurate continuous session tracking:
+        if (typeof sessionSeconds === 'number' && sessionSeconds > 0) {
             p.sessionSeconds = sessionSeconds;
+            p.sessionStartedAt = now - (sessionSeconds * 1000);
         } else {
-            p.sessionSeconds = Math.max(0, Math.floor((now - p.sessionStartedAt) / 1000));
+            if (!p.sessionStartedAt || p.isDisconnected) {
+                p.sessionStartedAt = now;
+                p.sessionSeconds = 0;
+            } else {
+                p.sessionSeconds = Math.max(0, Math.floor((now - p.sessionStartedAt) / 1000));
+            }
         }
 
-        p.lastHeartbeat = now;
-        p.isDisconnected = false;
         if (email) p.email = email.trim().toLowerCase();
         if (appVersion) p.appVersion = appVersion;
         if (typeof isGameModified !== 'undefined') p.isGameModified = Boolean(isGameModified);
         if (deviceName) p.deviceName = deviceName;
 
-        // Total cumulative usage seconds
-        p.totalUsageSeconds = (p.totalUsageSeconds || 0) + 35;
+        // Total cumulative usage seconds (approx +10s per heartbeat)
+        p.totalUsageSeconds = (p.totalUsageSeconds || 0) + 10;
     }
 
     map[hwid] = p;
@@ -319,7 +322,7 @@ async function updateUserPresence(hwid, email, sessionSeconds, appVersion, isGam
 }
 
 function formatDurationArabic(seconds) {
-    if (!seconds || seconds <= 0) return 'أقل من دقيقة';
+    if (!seconds || seconds <= 0) return 'أقل من ثانية';
     const hrs = Math.floor(seconds / 3600);
     const mins = Math.floor((seconds % 3600) / 60);
     const secs = seconds % 60;
@@ -328,7 +331,7 @@ function formatDurationArabic(seconds) {
         return mins > 0 ? `${hrs} س و ${mins} د` : `${hrs} ساعة`;
     }
     if (mins > 0) {
-        return `${mins} دقيقة`;
+        return secs > 0 ? `${mins} د و ${secs} ث` : `${mins} دقيقة`;
     }
     return `${secs} ثانية`;
 }
@@ -952,12 +955,12 @@ app.get('/api/admin/users', async (req, res) => {
 
         // Real-Time Presence & Duration Calculation
         const p = presenceMap[u.hwid] || {};
-        const isOnline = Boolean(p.lastHeartbeat && (now - p.lastHeartbeat < 85000) && !p.isDisconnected);
+        const isOnline = Boolean(p.lastHeartbeat && (now - p.lastHeartbeat < 35000) && !p.isDisconnected);
         if (isOnline) totalOnline++;
 
         let currentSessionSecs = 0;
         if (isOnline) {
-            currentSessionSecs = p.sessionSeconds || Math.max(0, Math.floor((now - (p.sessionStartedAt || now)) / 1000));
+            currentSessionSecs = p.sessionSeconds || (p.sessionStartedAt ? Math.max(0, Math.floor((now - p.sessionStartedAt) / 1000)) : 0);
         }
 
         const totalUsage = p.totalUsageSeconds || 0;
