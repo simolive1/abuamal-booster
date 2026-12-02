@@ -732,9 +732,9 @@ app.post('/api/login', async (req, res) => {
 
 // ==================== AUTO-UPDATE & VERSION SYSTEM ====================
 let APP_VERSION_CONFIG = {
-    latestVersion: "4.5.1",
-    downloadUrl: "https://github.com/simolive1/abuamal-booster/releases/latest/download/AbuAmalBooster_Setup_v4.5.1.exe",
-    changelog: "• تحديث v4.5.1: محرك تعديل حي ديناميكي 100% بدون نسخ ملفات خارجية\n• نظام حماية ونسخ احتياطي معزول لكل لعبة على حدة (Isolated Per-Game Backup)\n• دعم تسريع الأجنحة والأسلحة والهالات مع استعادة فورية نظيفة\n• تشفير عالي وحماية كاملة"
+    latestVersion: "4.5.2",
+    downloadUrl: "https://github.com/simolive1/abuamal-booster/releases/latest/download/AbuAmalBooster_Setup_v4.5.2.exe",
+    changelog: "• تحديث v4.5.2: المظهر الأبيض الاحترافي مع خيار التبديل للوضع الداكن\n• مسرّع استجابة النواة الرباعي الفائق (Core 4-in-1 Ultra Engine)\n• زر حذف النسخة الاحتياطية لتعديل المحرك\n• تشفير عالي وحماية كاملة"
 };
 
 async function loadVersionConfig() {
@@ -766,7 +766,8 @@ async function saveVersionConfig(cfg) {
 // Direct Download Endpoint for Landing Page & Players
 app.get('/download', async (req, res) => {
     const cfg = await loadVersionConfig();
-    res.redirect(cfg.downloadUrl || "https://github.com/simolive1/abuamal-booster/releases/latest/download/AbuAmalBooster_Setup_v4.5.1.exe");
+    const ver = (cfg.latestVersion || "4.5.2").replace(/^v/i, '');
+    res.redirect(cfg.downloadUrl || `https://github.com/simolive1/abuamal-booster/releases/latest/download/AbuAmalBooster_Setup_v${ver}.exe`);
 });
 
 function compareVersions(v1, v2) {
@@ -802,7 +803,13 @@ app.post('/api/admin/set-version', async (req, res) => {
         return res.status(403).json({ error: "رمز الإدارة غير صحيح!" });
     }
     const cfg = await loadVersionConfig();
-    if (version) cfg.latestVersion = version.trim();
+    if (version) {
+        const cleanVer = version.trim().replace(/^v/i, '');
+        cfg.latestVersion = cleanVer;
+        if (!downloadUrl) {
+            cfg.downloadUrl = `https://github.com/simolive1/abuamal-booster/releases/latest/download/AbuAmalBooster_Setup_v${cleanVer}.exe`;
+        }
+    }
     if (downloadUrl) cfg.downloadUrl = downloadUrl.trim();
     if (changelog) cfg.changelog = changelog.trim();
 
